@@ -1,0 +1,49 @@
+# Python & virtualenvs
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# Datasets, checkpoints, and Kaggle staging
+data/
+checkpoints/
+kaggle_kernel/
+*.pt
+*.pth
+*.ckpt
+*.npy
+*.npz
+
+# Keep only the small verified Kaggle T4 V3 vision benchmark JSONs for reproducibility
+runs/*
+!runs/kaggle_t4_v3/
+runs/kaggle_t4_v3/*
+!runs/kaggle_t4_v3/cifar100_stress.json
+!runs/kaggle_t4_v3/cifar100_clean.json
+!runs/kaggle_t4_v3/vfm_uniform.json
+!runs/kaggle_t4_v3/vfm_infobatch.json
+!runs/kaggle_t4_v3/vfm_static_semdedup.json
+!runs/kaggle_t4_v3/vfm_resel_full.json
+
+# LaTeX build artifacts, arXiv upload tarball, and raw template folder
+*.aux
+*.blg
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+paper/twinsieve_arxiv_submission.tar.gz
+research_paper_template/
+
+# Private career / outreach notes (keep local only)
+docs/target_companies_and_outreach.md
+
+# OS & editor
+.DS_Store
+.vscode/
+.idea/

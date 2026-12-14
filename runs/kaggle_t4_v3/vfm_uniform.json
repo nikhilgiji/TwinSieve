@@ -1,0 +1,36 @@
+{
+  "top1": 76.7,
+  "tail_acc": 67.0,
+  "worst_decile_acc": 50.0,
+  "method": "uniform",
+  "arch": "vit_b_16",
+  "steps": 385,
+  "setup_sec": 0.0,
+  "budget_sec": 120.0,
+  "noise_sampled_pct": 16.25,
+  "dup_sampled_pct": 19.42,
+  "selector_overhead_pct": 0.0,
+  "history": [
+    {
+      "wall_sec": 40.3,
+      "step": 127,
+      "top1": 65.2,
+      "tail_acc": 49.2,
+      "worst_decile_acc": 20.0
+    },
+    {
+      "wall_sec": 80.0,
+      "step": 256,
+      "top1": 73.15,
+      "tail_acc": 61.6,
+      "worst_decile_acc": 44.5
+    },
+    {
+      "wall_sec": 120.0,
+      "step": 385,
+      "top1": 76.7,
+      "tail_acc": 67.0,
+      "worst_decile_acc": 50.0
+    }
+  ]
+}

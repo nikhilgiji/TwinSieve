@@ -1,0 +1,36 @@
+{
+  "top1": 78.8,
+  "tail_acc": 71.2,
+  "worst_decile_acc": 55.0,
+  "method": "resel_full",
+  "arch": "vit_b_16",
+  "steps": 600,
+  "setup_sec": 0.99,
+  "budget_sec": 120.0,
+  "noise_sampled_pct": 0.91,
+  "dup_sampled_pct": 2.4,
+  "selector_overhead_pct": 4.17,
+  "history": [
+    {
+      "wall_sec": 40.1,
+      "step": 196,
+      "top1": 70.0,
+      "tail_acc": 58.4,
+      "worst_decile_acc": 30.0
+    },
+    {
+      "wall_sec": 80.1,
+      "step": 398,
+      "top1": 76.4,
+      "tail_acc": 67.2,
+      "worst_decile_acc": 50.0
+    },
+    {
+      "wall_sec": 120.0,
+      "step": 600,
+      "top1": 78.8,
+      "tail_acc": 71.2,
+      "worst_decile_acc": 55.0
+    }
+  ]
+}
