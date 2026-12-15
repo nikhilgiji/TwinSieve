@@ -1,6 +1,7 @@
-"""ReSel: Two-Tier Recursive Self-Improving Data Selection."""
+"""TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training."""
 
 from adaptive_selector.adapters.vision_2d import Vision2DPatchAdapter
+from adaptive_selector.client import TwinSieveAPIError, TwinSieveClient
 from adaptive_selector.config import EngineConfig, MacroSelectorConfig, MicroSelectorConfig
 from adaptive_selector.core.engine import RecursiveSelectionEngine, resolve_device
 from adaptive_selector.core.index import EmbeddingIndex
@@ -19,5 +20,7 @@ __all__ = [
     "WallClockProfiler",
     "Vision2DPatchAdapter",
     "RecursiveBatchSampler",
+    "TwinSieveClient",
+    "TwinSieveAPIError",
     "resolve_device",
 ]

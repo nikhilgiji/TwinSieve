@@ -1,0 +1,100 @@
+site_name: TwinSieve Documentation
+site_description: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training — PyTorch SDK & REST API Reference.
+site_author: Nikhil Giji
+site_url: https://twinsieve.readthedocs.io/en/latest/
+repo_name: nikhilgiji/TwinSieve
+repo_url: https://github.com/nikhilgiji/TwinSieve
+edit_uri: edit/main/docs_rtd/
+
+docs_dir: docs_rtd
+site_dir: site
+
+theme:
+  name: material
+  language: en
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  font:
+    text: Plus Jakarta Sans
+    code: JetBrains Mono
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+
+extra_css:
+  - stylesheets/extra.css
+
+plugins:
+  - search
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: google
+            show_source: true
+            show_root_heading: true
+            show_root_full_path: false
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            members_order: source
+            separate_signature: true
+            show_signature_annotations: true
+            merge_init_into_class: true
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Overview: index.md
+  - Quickstart: quickstart.md
+  - Architecture: architecture.md
+  - REST API Reference: rest-api.md
+  - Python SDK Reference: python-sdk.md
+  - Benchmarks & Reproducibility: benchmarks.md
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/nikhilgiji/TwinSieve
+    - icon: fontawesome/solid/globe
+      link: https://nikhilgiji.github.io/TwinSieve/

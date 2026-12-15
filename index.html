@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TwinSieve | Adaptive Vision Data Selection That Continuously Evolves</title>
+  <meta name="description" content="TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training. Open-source PyTorch SDK and end-to-end REST API." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Silkscreen&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="web/styles.css" />
+</head>
+<body data-page="home">
+  <!-- ==================== HEADER ==================== -->
+  <header class="site-header">
+    <div class="nav-bar">
+      <a href="index.html" class="brand-mark">
+        <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="25" height="25" rx="7" fill="#1A1718"/>
+          <path d="M7.5 9.5H20.5M9.5 14H18.5M12 18.5H16" stroke="#FAFAFA" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="19.5" cy="18.5" r="2.2" fill="#DAA7D2"/>
+        </svg>
+        <span>TwinSieve</span>
+      </a>
+
+      <nav class="nav-center" aria-label="Primary navigation">
+        <a href="index.html" class="nav-link active">Home</a>
+        <a href="research.html" class="nav-link">Research</a>
+        <a href="api.html" class="nav-link">API &amp; SDK</a>
+      </nav>
+
+      <div class="nav-right">
+        <div class="api-pill" id="api-status-pill" title="Live FastAPI backend probe (GET /v1/health)">
+          <span class="dot"></span>
+          <span id="api-status-text">Checking API…</span>
+        </div>
+        <a href="https://twinsieve.readthedocs.io/en/latest/" target="_blank" rel="noopener" class="btn btn-sm">Docs</a>
+        <a href="https://github.com/nikhilgiji/TwinSieve" target="_blank" rel="noopener" class="btn btn-sm btn-dark">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== HERO ==================== -->
+    <section class="hero-section">
+      <div class="wrap-editorial">
+        <div class="hero-kicker">
+          <span class="accent-dot"></span>
+          <span>Open-Source Vision Curation &middot; Paper, PyTorch SDK &amp; REST API</span>
+        </div>
+        <h1 class="hero-title">
+          Open-Source Data Selection That <span class="gradient-word">Adapts</span> at Every Layer.
+        </h1>
+        <p class="hero-subtitle">
+          TwinSieve co-evolves pre-I/O sample curation and in-batch visual patch budgeting alongside your Vision Transformer—cutting
+          duplicates, corrupted uploads, and flat background tokens with <em>zero external teacher model</em>.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#live-sieve" class="btn btn-dark">Try Live Patch Sieve &rarr;</a>
+          <a href="api.html" class="btn btn-iridescent">Explore API &amp; SDK</a>
+          <a href="research.html" class="btn">Read Research</a>
+        </div>
+
+        <div class="metric-row">
+          <div class="metric-box">
+            <div class="metric-kicker">Wall-Clock Speedup</div>
+            <div class="metric-val highlight">1.5&ndash;1.8&times;</div>
+            <div class="metric-sub">Faster convergence on NVIDIA T4 (100% overhead included).</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-kicker">Worst-Group Safety</div>
+            <div class="metric-val">+5.0 pts</div>
+            <div class="metric-sub">Worst-decile recall gain on 86M ViT-B/16 (+4.2 tail).</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-kicker">Noise &amp; Dup Cut</div>
+            <div class="metric-val">18&ndash;32&times;</div>
+            <div class="metric-sub">Teacher-free noise cut &amp; 8.1&ndash;8.9&times; duplicate cut.</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-kicker">Clean Zero-Reg</div>
+            <div class="metric-val">4.17%</div>
+            <div class="metric-sub">Total tax on ViT-B/16; #1 overall (+1.17 pts) on clean data.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== FRONTIER WASH: 3 ADAPTIVE PILLARS ==================== -->
+    <section class="section-band frontier-wash">
+      <div class="wrap-wide">
+        <div class="section-head-centered">
+          <div class="section-label">Open-Source Research &amp; Tooling</div>
+          <h2 class="section-h2">Two Coupled Sieves Built for Wall-Clock Compute Efficiency</h2>
+          <p class="section-desc">
+            Static offline filters saturate over time, and raw-loss pruners amplify corrupted uploads. TwinSieve turns both
+            inter-image and intra-image curation into a lightweight closed-loop system.
+          </p>
+        </div>
+
+        <div class="pillars-3">
+          <article class="pillar-card">
+            <div>
+              <div class="pillar-num">01 / TIER 1 &middot; PRE-I/O</div>
+              <span class="tag tag-indigo" style="margin-bottom:12px;">Macro Manifold Sieve</span>
+              <h3>Adaptive Sample Selection</h3>
+              <p>
+                Globally standardizes gradient-free image descriptors onto the unit hypersphere, computes exact deduplicated
+                cluster sizes <code>|c|_unique</code> with O(1) Gumbel queues, and updates weights via Asymmetric Discounted
+                Mirror Descent driven by self-EMA reducible velocity.
+              </p>
+            </div>
+            <a href="research.html#architecture" class="btn btn-sm" style="align-self:flex-start;">Explore Tier 1 &rarr;</a>
+          </article>
+
+          <article class="pillar-card">
+            <div>
+              <div class="pillar-num">02 / TIER 2 &middot; IN-BATCH</div>
+              <span class="tag tag-seafoam" style="margin-bottom:12px;">Micro Patch Budgeting</span>
+              <h3>Scaffolded Visual Tokens</h3>
+              <p>
+                Reserves a mandatory <strong>25% stratified spatial scaffold</strong> to protect global 2D scene geometry while
+                allocating the remaining 75% of active tokens to high-surprise foreground patches—cutting ViT self-attention
+                FLOPs 3.3&times; at &kappa;=0.55.
+              </p>
+            </div>
+            <a href="#live-sieve" class="btn btn-sm" style="align-self:flex-start;">Test Live Studio &rarr;</a>
+          </article>
+
+          <article class="pillar-card">
+            <div>
+              <div class="pillar-num">03 / DIAGNOSTICS &middot; API</div>
+              <span class="tag tag-pink" style="margin-bottom:12px;">Live Data Waste Audit</span>
+              <h3>Open-Source REST API &amp; SDK</h3>
+              <p>
+                Every training loop automatically emits a cluster-level <strong>Data Waste &amp; Noise Audit</strong> via
+                <code>GET /v1/sessions/{id}/audit</code>—flagging near-duplicates, unlearnable noise, and high-leverage tail
+                concepts at zero extra labeling cost.
+              </p>
+            </div>
+            <a href="api.html" class="btn btn-sm" style="align-self:flex-start;">API &amp; SDK &rarr;</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== INTERACTIVE TIER-2 PATCH SIEVE STUDIO ==================== -->
+    <section id="live-sieve" class="section-band">
+      <div class="wrap-editorial">
+        <div class="section-head-centered" style="margin-bottom:32px;">
+          <div class="section-label">Interactive Live Engine</div>
+          <h2 class="section-h2">Inspect Tier-2 Patch Budgeting on Any Image</h2>
+          <p class="section-desc">
+            Pick a real vision sample or upload your own PNG/JPG. Calls <code>POST /v1/micro/select-base64</code> live when
+            the FastAPI server is running (with exact browser-side Sobel fallback on static hosting).
+          </p>
+        </div>
+
+        <div class="editorial-card">
+          <div class="controls-2">
+            <div class="sub-panel">
+              <div class="sub-label">1. Select Sample or Upload Image</div>
+              <div class="sample-row" id="sample-pills">
+                <button class="sample-pill active" data-sample="web/samples/dolphin.png" data-label="Dolphin">
+                  <img src="web/samples/dolphin.png" alt="Dolphin" /> Dolphin
+                </button>
+                <button class="sample-pill" data-sample="web/samples/butterfly.png" data-label="Butterfly">
+                  <img src="web/samples/butterfly.png" alt="Butterfly" /> Butterfly
+                </button>
+                <button class="sample-pill" data-sample="web/samples/rocket.png" data-label="Rocket">
+                  <img src="web/samples/rocket.png" alt="Rocket" /> Rocket
+                </button>
+                <button class="sample-pill" data-sample="web/samples/sunflower.png" data-label="Sunflower">
+                  <img src="web/samples/sunflower.png" alt="Sunflower" /> Sunflower
+                </button>
+              </div>
+              <label class="drop-input" for="image-upload-input">
+                <span id="upload-filename">Upload your own PNG / JPG (224&times;224)</span>
+                <span class="btn btn-xs">Browse</span>
+                <input type="file" id="image-upload-input" accept="image/png,image/jpeg,image/webp" hidden />
+              </label>
+            </div>
+
+            <div class="sub-panel">
+              <div class="sub-label">2. Tune Active Token Budget</div>
+              <div class="slider-item">
+                <div class="slider-meta">
+                  <span>Keep Ratio (&kappa;)</span>
+                  <strong id="val-kappa">0.55 (45% dropped)</strong>
+                </div>
+                <input type="range" id="slider-kappa" min="0.25" max="0.90" step="0.05" value="0.55" />
+              </div>
+              <div class="slider-item">
+                <div class="slider-meta">
+                  <span>Stratified Spatial Scaffold (&alpha;)</span>
+                  <strong id="val-scaffold">0.25 (25% of active)</strong>
+                </div>
+                <input type="range" id="slider-scaffold" min="0.10" max="0.50" step="0.05" value="0.25" />
+              </div>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px;">
+                <span style="font-size:12.5px; color:var(--color-dark-gray);">Patch Grid</span>
+                <select id="select-patch-size" class="clean-select" style="max-width:195px;">
+                  <option value="16" selected>16&times;16 (196 tokens · ViT-B/16)</option>
+                  <option value="32">32&times;32 (49 tokens · ViT-B/32)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="canvas-3">
+            <div class="canvas-frame">
+              <h4>Input Image (ViT Patch Grid)</h4>
+              <canvas id="canvas-input" width="224" height="224"></canvas>
+            </div>
+            <div class="canvas-frame">
+              <h4>Structural Energy Heatmap</h4>
+              <canvas id="canvas-energy" width="224" height="224"></canvas>
+            </div>
+            <div class="canvas-frame">
+              <h4>TwinSieve Active Token Mask</h4>
+              <canvas id="canvas-mask" width="224" height="224"></canvas>
+            </div>
+          </div>
+
+          <div class="legend-bar">
+            <span><span class="legend-dot" style="border:2px solid #0284c7; background:#e0f2fe;"></span>25% Spatial Scaffold</span>
+            <span><span class="legend-dot" style="border:2px solid #d97706; background:#fef3c7;"></span>75% Foreground Surprise</span>
+            <span><span class="legend-dot" style="background:#1e293b;"></span>Dropped Background</span>
+          </div>
+
+          <div class="tel-5">
+            <div class="tel-cell"><div class="k">Active / Total</div><div class="v" id="tel-kept">108 / 196</div></div>
+            <div class="tel-cell"><div class="k">Scaffold / Surp.</div><div class="v" id="tel-split">27 / 81</div></div>
+            <div class="tel-cell"><div class="k">Background Cut</div><div class="v" id="tel-dropped">44.9%</div></div>
+            <div class="tel-cell"><div class="k">Attention Cut</div><div class="v" id="tel-flops">3.30&times;</div></div>
+            <div class="tel-cell"><div class="k">Execution</div><div class="v" style="font-size:11.5px; margin-top:6px;" id="tel-engine">&mdash;</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VERIFIED WALL-CLOCK BENCHMARKS ==================== -->
+    <section id="benchmarks" class="section-band bordered">
+      <div class="wrap-editorial">
+        <div class="section-head-centered" style="margin-bottom:32px;">
+          <div class="section-label">Verified NVIDIA Tesla T4 GPU Logs</div>
+          <h2 class="section-h2">One System. Messy or Clean Data. Consistent Gains.</h2>
+          <p class="section-desc">
+            Every benchmark deducts 100% of indexing, clustering, projector, and selector time directly from the wall-clock GPU budget.
+          </p>
+        </div>
+
+        <div class="table-shell" style="margin-bottom:24px;">
+          <div class="table-tabs">
+            <div class="chip-group" id="bench-tabs">
+              <button class="chip active" data-suite="vfm">224&times;224 ViT-B/16 (86M)</button>
+              <button class="chip" data-suite="stress">CIFAR-100 Stress (90s)</button>
+              <button class="chip" data-suite="clean">100% Clean Zero-Reg (90s)</button>
+            </div>
+            <a href="research.html#efficiency" class="btn btn-xs">Full Pareto Figures &rarr;</a>
+          </div>
+          <div class="table-scroll">
+            <table class="adaption-table" id="benchmark-table"></table>
+          </div>
+          <div class="table-foot" id="benchmark-footnote"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== OPEN SOURCE + DEVELOPER CODE ==================== -->
+    <section class="section-band bordered">
+      <div class="wrap-editorial">
+        <div class="section-head-centered" style="margin-bottom:36px;">
+          <div class="section-label">Open Source &amp; Extensible</div>
+          <h2 class="section-h2">Your Data. Your Vision Models. Zero External Teacher Lock-In.</h2>
+          <p class="section-desc">
+            Drop TwinSieve directly into PyTorch for zero-overhead local training, or run the self-hosted FastAPI service
+            with full OpenAPI schemas and Read the Docs reference documentation.
+          </p>
+        </div>
+
+        <div class="pillars-3" style="margin-bottom:28px;">
+          <div class="editorial-card-subtle">
+            <span class="tag tag-seafoam" style="margin-bottom:10px;">Improve</span>
+            <h3 style="font-size:17px; font-weight:500; margin-bottom:6px;">Clean Messy Uploads Online</h3>
+            <p style="font-size:13.5px; color:var(--color-dark-gray);">Suppress corrupted files 18&ndash;32&times; and near-duplicates 8&times; without manual pre-filtering.</p>
+          </div>
+          <div class="editorial-card-subtle">
+            <span class="tag tag-indigo" style="margin-bottom:10px;">Accelerate</span>
+            <h3 style="font-size:17px; font-weight:500; margin-bottom:6px;">Cut Quadratic ViT FLOPs</h3>
+            <p style="font-size:13.5px; color:var(--color-dark-gray);">Deliver +56% more real gradient updates on 86M ViT-B/16 at 4.17% total selector tax.</p>
+          </div>
+          <div class="editorial-card-subtle">
+            <span class="tag tag-pink" style="margin-bottom:10px;">Connect</span>
+            <h3 style="font-size:17px; font-weight:500; margin-bottom:6px;">REST API + PyTorch SDK</h3>
+            <p style="font-size:13.5px; color:var(--color-dark-gray);">Serve via Docker or call from any pipeline with our zero-dependency <code>TwinSieveClient</code>.</p>
+          </div>
+        </div>
+
+        <div class="code-card">
+          <div class="code-top">
+            <div class="code-tab-row" id="code-tabs">
+              <button class="code-tab-btn active" data-code="python_client">Python Client SDK</button>
+              <button class="code-tab-btn" data-code="curl">cURL REST</button>
+              <button class="code-tab-btn" data-code="pytorch_local">PyTorch Local SDK</button>
+              <button class="code-tab-btn" data-code="deploy">Docker &amp; Deploy</button>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-xs" id="copy-agent-prompt-btn" type="button" style="background:#27252a; color:#fafafa; border-color:#3f3c42;">Copy for Claude / Cursor</button>
+              <button class="btn btn-xs" id="copy-code-btn" type="button" style="background:#fafafa; color:#1a1718; border-color:#fafafa;">Copy</button>
+            </div>
+          </div>
+          <pre class="code-pre" id="code-snippet"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== ADAPTION SIGNATURE SUNSET-TO-INK FOOTER ==================== -->
+  <footer class="site-footer">
+    <div class="wrap-wide">
+      <div class="footer-top">
+        <div>
+          <div class="footer-brand">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="25" height="25" rx="7" fill="#FAFAFA"/>
+              <path d="M7.5 9.5H20.5M9.5 14H18.5M12 18.5H16" stroke="#1A1718" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="19.5" cy="18.5" r="2.2" fill="#4986B4"/>
+            </svg>
+            <span>TwinSieve</span>
+          </div>
+          <p class="footer-tagline">
+            Teacher-free two-tier data selection for compute-efficient computer vision training—open-source PyTorch SDK, REST API, and reproducible research.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Project</h4>
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="research.html">Research</a></li>
+            <li><a href="api.html">API &amp; SDK</a></li>
+            <li><a href="index.html#live-sieve">Live Patch Sieve</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Documentation</h4>
+          <ul>
+            <li><a href="https://twinsieve.readthedocs.io/en/latest/" target="_blank" rel="noopener">Read the Docs</a></li>
+            <li><a href="/api/docs" target="_blank" class="swagger-link">OpenAPI / Swagger</a></li>
+            <li><a href="paper/main.pdf" target="_blank">Technical Paper (PDF)</a></li>
+            <li><a href="demo/twinsieve_dashboard.html" target="_blank">Benchmark Dashboard</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Open Source</h4>
+          <ul>
+            <li><a href="https://github.com/nikhilgiji/TwinSieve" target="_blank" rel="noopener">GitHub Repository</a></li>
+            <li><a href="docs/research_spec.md" target="_blank">Architecture Spec</a></li>
+            <li><a href="docs/kaggle_quickstart.md" target="_blank">Kaggle T4 Repro Guide</a></li>
+            <li><a href="mailto:nikhilgiji3@gmail.com">nikhilgiji3@gmail.com</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>&copy; 2026 TwinSieve &middot; Open-Source Research &amp; SDK by Nikhil Giji</span>
+        <span>Built for strict wall-clock efficiency &middot; 2D Vision &rarr; 3D &amp; LLMs</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast">Copied to clipboard</div>
+  <script src="web/app.js"></script>
+</body>
+</html>

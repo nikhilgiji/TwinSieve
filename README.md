@@ -1,9 +1,9 @@
 # TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training
 
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](paper/main.pdf)
-[![Product Memo](https://img.shields.io/badge/Product%20Memo-3--Page%20PDF-1d4ed8.svg)](docs/TwinSieve_Product_Strategy_Memo.pdf)
+[![Docs](https://img.shields.io/badge/Docs-Read%20the%20Docs-4986b4.svg)](https://twinsieve.readthedocs.io/en/latest/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.2%2B-ee4c2c.svg)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/Tests-9%2F9%20Passing-059669.svg)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-14%2F14%20Passing-059669.svg)](tests/)
 
 **TwinSieve** is a teacher-free, two-tier co-evolving data-selection framework and open-source PyTorch SDK (`adaptive-selector`) that jointly optimizes **pre-I/O sample curation (Tier 1: Macro Sieve)** and **in-batch scaffolded patch budgeting (Tier 2: Micro Sieve)** alongside Vision Transformer training—strictly without any external pretrained teacher model.
 
@@ -13,12 +13,13 @@
 
 ## Key Artifacts
 
+- **Open-Source Website (GitHub Pages + Live FastAPI):** [index.html](index.html) · [research.html](research.html) · [api.html](api.html)
+- **Read the Docs (API & SDK Documentation):** [`.readthedocs.yaml`](.readthedocs.yaml) · [`mkdocs.yml`](mkdocs.yml) · [`docs_rtd/`](docs_rtd/) (`https://twinsieve.readthedocs.io/en/latest/`)
+- **End-to-End REST API + Python Client SDK:** [`src/adaptive_selector/api/`](src/adaptive_selector/api/) · [`TwinSieveClient`](src/adaptive_selector/client.py) · [Dockerfile](Dockerfile)
 - **Technical Paper (11-page arXiv-ready PDF):** [paper/main.pdf](paper/main.pdf) ([LaTeX source](paper/main.tex))
-- **3-Page Product & Compute Economics Memo:** [docs/TwinSieve_Product_Strategy_Memo.pdf](docs/TwinSieve_Product_Strategy_Memo.pdf) ([Markdown](docs/pm_product_memo.md))
-- **Interactive Wall-Clock Benchmark & ROI Dashboard:** [demo/twinsieve_dashboard.html](demo/twinsieve_dashboard.html) (self-contained HTML; open directly in any browser)
+- **Interactive Wall-Clock Benchmark Dashboard:** [demo/twinsieve_dashboard.html](demo/twinsieve_dashboard.html)
 - **Research & Architecture Specification:** [docs/research_spec.md](docs/research_spec.md)
 - **Kaggle Free-Tier GPU Reproducibility Guide:** [docs/kaggle_quickstart.md](docs/kaggle_quickstart.md)
-- **Core PyTorch SDK:** [`src/adaptive_selector/`](src/adaptive_selector/)
 
 ---
 
@@ -98,21 +99,63 @@ from adaptive_selector import (
     EmbeddingIndex, EngineConfig, MacroSelectorConfig, MicroSelectorConfig,
     RecursiveSelectionEngine, Vision2DPatchAdapter,
 )
-from adaptive_selector.torch_api import AdaptiveBatchSampler
 
-index = EmbeddingIndex.from_base_descriptors(base_desc, num_clusters=24)
+index = EmbeddingIndex(base_desc, initial_clusters=24)
 adapter = Vision2DPatchAdapter(patch_size=16)
 engine = RecursiveSelectionEngine(
     index=index,
     adapter=adapter,
     config=EngineConfig(
-        macro=MacroSelectorConfig(epsilon_floor=0.08),
+        macro=MacroSelectorConfig(epsilon_explore=0.08),
         micro=MicroSelectorConfig(keep_ratio=0.55, scaffold_ratio=0.25),
     ),
 )
-sampler = AdaptiveBatchSampler(engine=engine, batch_size=64, steps_per_epoch=500)
+sampler = engine.make_batch_sampler(batch_size=64, num_steps=500)
 # After training, export actionable cluster-level waste diagnostics:
 audit = engine.export_audit_report()
+```
+
+### 5. Launch the Open-Source Website & Live REST API
+
+```bash
+pip install -e ".[api]"
+uvicorn adaptive_selector.api.server:app --host 127.0.0.1 --port 8080 --reload
+```
+
+Then open:
+- **`http://127.0.0.1:8080/`** — Home & Live Interactive Tier-2 Patch Sieve Studio
+- **`http://127.0.0.1:8080/research`** — Research Paper Overview, Figures & BibTeX
+- **`http://127.0.0.1:8080/api`** — Open-Source API Reference & Live Tier-1 Macro Playground
+- **`http://127.0.0.1:8080/api/docs`** — Interactive OpenAPI / Swagger UI
+
+Call the local or self-hosted API from any script with the zero-dependency `TwinSieveClient`:
+
+```python
+from adaptive_selector import TwinSieveClient
+
+client = TwinSieveClient(base_url="http://127.0.0.1:8080")
+session = client.create_session(name="vit-b16-run", base_descriptors=base_desc)
+batch = client.sample_batch(session["session_id"], batch_size=64)
+client.observe(session["session_id"], batch["batch_ids"], losses=step_losses)
+audit = client.get_audit_report(session["session_id"])
+
+# Or score active ViT patches for any single image:
+patches = client.select_image_patches("web/samples/dolphin.png", keep_ratio=0.55)
+```
+
+### 6. Preview or Build Read the Docs Locally
+
+```bash
+pip install -e ".[docs]"
+mkdocs serve            # Live preview at http://127.0.0.1:8000
+mkdocs build --strict   # Static build verification (mirrors readthedocs.org)
+```
+
+Optional Docker container for self-hosting the REST API:
+
+```bash
+docker build -t twinsieve-api .
+docker run -p 8000:8000 -e TWINSIEVE_API_KEY="ts_live_secret" twinsieve-api
 ```
 
 ---
@@ -128,14 +171,18 @@ While the empirical benchmarks in this repository and [paper/main.pdf](paper/mai
 ## Repository Structure
 
 ```text
-├── paper/                          # arXiv-ready LaTeX paper, PDF, and 4 publication figures
-├── docs/                           # 3-page PM strategy memo (PDF + TeX + MD) & specs
-├── demo/                           # Interactive HTML ROI dashboard & Pareto charts
-├── runs/kaggle_t4_v3/              # Verified Tesla T4 JSON benchmark logs (reproducibility)
-├── src/adaptive_selector/          # Core TwinSieve PyTorch SDK (Tier 1, Tier 2, adapters, API)
-├── experiments/                    # Stress tests, ViT-B/16 adaptation, dashboard & plot builders
-├── scripts/                        # CVPR figure generator & Kaggle CLI kernel bundler
-└── tests/                          # Unit & mathematical-invariant tests (9/9 passing)
+├── index.html, research.html, api.html  # Open-source 3-page website (Home, Research, API & SDK)
+├── web/                                 # Design tokens, live frontend JS, and CIFAR-100 samples
+├── .readthedocs.yaml, mkdocs.yml        # Read the Docs build configuration (MkDocs Material + mkdocstrings)
+├── docs_rtd/                            # Read the Docs documentation source & figures
+├── paper/                               # arXiv-ready LaTeX paper, PDF, and 4 publication figures
+├── docs/                                # Architecture specification & Kaggle T4 quickstart
+├── demo/                                # Interactive HTML wall-clock benchmark dashboard
+├── runs/kaggle_t4_v3/                   # Verified Tesla T4 JSON benchmark logs (reproducibility)
+├── src/adaptive_selector/               # Core TwinSieve PyTorch SDK, adapters, client & FastAPI server
+├── experiments/                         # Stress tests, ViT-B/16 adaptation, dashboard & plot builders
+├── scripts/                             # CVPR figure generator & Kaggle CLI kernel bundler
+└── tests/                               # Unit, mathematical-invariant & REST API tests (14/14 passing)
 ```
 
 ## Citation

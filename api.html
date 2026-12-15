@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API &amp; SDK | Open-Source PyTorch &amp; REST API | TwinSieve</title>
+  <meta name="description" content="Open-source TwinSieve PyTorch SDK, self-hosted FastAPI microservice, live Tier-1 Macro Manifold playground, and Read the Docs API reference." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Silkscreen&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="web/styles.css" />
+</head>
+<body data-page="api">
+  <!-- ==================== HEADER ==================== -->
+  <header class="site-header">
+    <div class="nav-bar">
+      <a href="index.html" class="brand-mark">
+        <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="25" height="25" rx="7" fill="#1A1718"/>
+          <path d="M7.5 9.5H20.5M9.5 14H18.5M12 18.5H16" stroke="#FAFAFA" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="19.5" cy="18.5" r="2.2" fill="#DAA7D2"/>
+        </svg>
+        <span>TwinSieve</span>
+      </a>
+
+      <nav class="nav-center" aria-label="Primary navigation">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="research.html" class="nav-link">Research</a>
+        <a href="api.html" class="nav-link active">API &amp; SDK</a>
+      </nav>
+
+      <div class="nav-right">
+        <div class="api-pill" id="api-status-pill" title="Live FastAPI backend probe (GET /v1/health)">
+          <span class="dot"></span>
+          <span id="api-status-text">Checking API…</span>
+        </div>
+        <a href="https://twinsieve.readthedocs.io/en/latest/" target="_blank" rel="noopener" class="btn btn-sm">Read the Docs</a>
+        <a href="https://github.com/nikhilgiji/TwinSieve" target="_blank" rel="noopener" class="btn btn-sm btn-dark">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== API HERO ==================== -->
+    <section class="hero-section">
+      <div class="wrap-editorial">
+        <div class="hero-kicker">
+          <span class="accent-dot"></span>
+          <span>Open-Source PyTorch SDK &middot; Self-Hosted FastAPI &middot; Read the Docs</span>
+        </div>
+        <h1 class="hero-title">
+          Open-Source <span class="gradient-word">API &amp; SDK</span> for Adaptive Vision Training.
+        </h1>
+        <p class="hero-subtitle">
+          Embed TwinSieve directly into any PyTorch <code>DataLoader</code> for zero-latency local runs, or launch the
+          self-hosted FastAPI microservice to curate datasets, score ViT patches, and export live Data Waste Audits over HTTP.
+        </p>
+        <div class="hero-actions">
+          <a href="#macro-playground" class="btn btn-dark">Try Live Macro API &rarr;</a>
+          <a href="https://twinsieve.readthedocs.io/en/latest/" target="_blank" rel="noopener" class="btn btn-iridescent">Read the Docs</a>
+          <a href="/api/docs" target="_blank" class="btn swagger-link">Swagger / OpenAPI</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CARD 1: LIVE MACRO SESSION & DATA WASTE AUDIT API CONSOLE ==================== -->
+    <section id="macro-playground" class="section-band">
+      <div class="wrap-editorial">
+        <div class="editorial-card">
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:14px; margin-bottom:22px;">
+            <div>
+              <div class="section-label" style="margin-bottom:4px;">Interactive API Playground</div>
+              <h2 style="font-size:26px; font-weight:500; letter-spacing:-0.025em;">Tier-1 Macro Manifold &amp; Data Waste Audit</h2>
+              <p style="font-size:14px; color:var(--color-dark-gray); margin-top:4px;">
+                Execute <code>POST /v1/sessions</code> &rarr; <code>POST /simulate</code> &rarr; <code>GET /audit</code> live
+                against the PyTorch engine and watch corrupted noise &amp; duplicates collapse online.
+              </p>
+            </div>
+            <span class="tag tag-seafoam">Open-Source REST API</span>
+          </div>
+
+          <div class="controls-2">
+            <div class="sub-panel">
+              <div class="sub-label">1. Configure Synthetic Vision Stream</div>
+              <div class="slider-item">
+                <div class="slider-meta"><span>Corrupted / Unlearnable Noise</span><strong id="val-noise-frac">18%</strong></div>
+                <input type="range" id="slider-noise-frac" min="0" max="35" step="2" value="18" />
+              </div>
+              <div class="slider-item">
+                <div class="slider-meta"><span>Near-Duplicate Redundancy</span><strong id="val-dup-frac">22%</strong></div>
+                <input type="range" id="slider-dup-frac" min="0" max="45" step="2" value="22" />
+              </div>
+              <div class="slider-item">
+                <div class="slider-meta"><span>Tail Safety Exploration Floor (&epsilon;)</span><strong id="val-eps-floor">0.08</strong></div>
+                <input type="range" id="slider-eps-floor" min="0.04" max="0.20" step="0.02" value="0.08" />
+              </div>
+            </div>
+
+            <div class="sub-panel" style="display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div class="sub-label">2. Run Live Engine Lifecycle</div>
+                <p style="font-size:13px; color:var(--color-dark-gray); margin-bottom:14px;">
+                  Initializes 2,400 samples across 16 spherical clusters with exact deduplicated sizes <code>|c|_unique</code>,
+                  then steps Asymmetric Discounted Mirror Descent online.
+                </p>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                <button class="btn btn-sm btn-dark" id="btn-create-session" type="button">1. Create Session</button>
+                <button class="btn btn-sm btn-iridescent" id="btn-step-session" type="button" disabled>2. Run +15 Steps</button>
+                <button class="btn btn-sm" id="btn-reset-session" type="button">Reset</button>
+              </div>
+              <div style="margin-top:10px; font-family:var(--font-mono); font-size:11px; color:var(--color-medium-gray);" id="macro-session-meta">
+                No active session yet. Click "1. Create Session" to start.
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="sub-panel">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="sub-label" style="margin:0;">Live Batch Composition (%)</span>
+                <span style="font-family:var(--font-mono); font-size:10.5px; color:var(--color-dark-gray);">
+                  <span style="color:#0d9488;">&mdash; Clean</span> &nbsp;
+                  <span style="color:#e11d48;">&mdash; Noise</span> &nbsp;
+                  <span style="color:#7c3aed;">&mdash; Dup</span>
+                </span>
+              </div>
+              <svg id="macro-svg" viewBox="0 0 600 240" preserveAspectRatio="none" style="width:100%; height:235px; display:block;"></svg>
+            </div>
+
+            <div class="sub-panel">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <span class="sub-label" style="margin:0;">GET /v1/sessions/{id}/audit</span>
+                <button class="btn btn-xs" id="copy-audit-btn" type="button">Copy JSON</button>
+              </div>
+              <div class="json-console" id="audit-json-viewer">{
+  "status": "Create a session and run steps to inspect live Data Waste Audit JSON."
+}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CARD 2: REST API REFERENCE & CODE QUICKSTART ==================== -->
+    <section id="api-portal" class="section-band frontier-wash">
+      <div class="wrap-editorial">
+        <div class="section-head-centered" style="margin-bottom:32px;">
+          <div class="section-label">Developer Reference</div>
+          <h2 class="section-h2">Clean REST Endpoints &amp; Zero-Dependency Python Client</h2>
+          <p class="section-desc">
+            Run locally with <code>uvicorn</code> or Docker, call from Python with <code>TwinSieveClient</code>, or integrate
+            directly into PyTorch via <code>RecursiveSelectionEngine</code>. Full guides live on
+            <a href="https://twinsieve.readthedocs.io/en/latest/" target="_blank" rel="noopener" style="text-decoration:underline; text-underline-offset:3px;">Read the Docs</a>.
+          </p>
+        </div>
+
+        <div class="editorial-card">
+          <div class="grid-2" style="align-items:start;">
+            <div>
+              <div class="sub-label">REST API Surface (/v1)</div>
+              <div class="endpoint-item">
+                <div class="endpoint-head"><span class="verb verb-post">POST</span> /v1/sessions</div>
+                <p>Index base descriptors <code>[M, D]</code>, standardize onto unit hypersphere, build O(1) deduplicated queues.</p>
+              </div>
+              <div class="endpoint-item">
+                <div class="endpoint-head"><span class="verb verb-post">POST</span> /v1/sessions/{id}/sample</div>
+                <p>Return next batch of sample indices <em>before</em> image decoding or disk I/O.</p>
+              </div>
+              <div class="endpoint-item">
+                <div class="endpoint-head"><span class="verb verb-post">POST</span> /v1/sessions/{id}/observe</div>
+                <p>Ingest pre-update losses, sparse EMA probe losses, and features to co-evolve sampling weights.</p>
+              </div>
+              <div class="endpoint-item">
+                <div class="endpoint-head"><span class="verb verb-get">GET</span> /v1/sessions/{id}/audit</div>
+                <p>Export cluster-level Data Waste &amp; Noise Audit JSON with selector wall-clock profile.</p>
+              </div>
+              <div class="endpoint-item">
+                <div class="endpoint-head"><span class="verb verb-post">POST</span> /v1/micro/select-image</div>
+                <p>Upload PNG/JPG (or base64 JSON via <code>/v1/micro/select-base64</code>) for Tier-2 Scaffolded Patch Selection.</p>
+              </div>
+              <div class="endpoint-item" style="margin-bottom:0;">
+                <div class="endpoint-head"><span class="verb verb-get">GET</span> /v1/benchmarks &middot; /v1/health</div>
+                <p>Programmatic access to verified T4 benchmark logs and server health diagnostics.</p>
+              </div>
+            </div>
+
+            <div>
+              <div class="code-card">
+                <div class="code-top">
+                  <div class="code-tab-row" id="code-tabs">
+                    <button class="code-tab-btn active" data-code="python_client">Python SDK</button>
+                    <button class="code-tab-btn" data-code="curl">cURL</button>
+                    <button class="code-tab-btn" data-code="pytorch_local">PyTorch</button>
+                    <button class="code-tab-btn" data-code="deploy">Run / Docker</button>
+                  </div>
+                  <button class="btn btn-xs" id="copy-code-btn" type="button" style="background:#fafafa; color:#1a1718; border-color:#fafafa;">Copy</button>
+                </div>
+                <pre class="code-pre" id="code-snippet"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== OPEN-SOURCE DESIGN & EXTENSIBILITY ==================== -->
+    <section class="section-band">
+      <div class="wrap-editorial">
+        <div class="section-head-centered">
+          <div class="section-label">Open Source by Design</div>
+          <h2 class="section-h2">Lightweight, Modular, and Fully Reproducible</h2>
+          <p class="section-desc">
+            Every experiment, figure, and API endpoint in TwinSieve runs on standard open-source PyTorch and FastAPI—with zero
+            external teacher weights and full documentation on Read the Docs.
+          </p>
+        </div>
+
+        <div class="pillars-3" style="margin-bottom:44px;">
+          <div class="pillar-card">
+            <div>
+              <span class="tag tag-seafoam" style="margin-bottom:10px;">Teacher-Free</span>
+              <h3>Zero External Dependencies</h3>
+              <p>Requires no CLIP/DINOv2 teacher model or pre-training pass. Runs locally on CPU, Apple Silicon MPS, or a single NVIDIA T4 GPU.</p>
+            </div>
+          </div>
+          <div class="pillar-card">
+            <div>
+              <span class="tag tag-indigo" style="margin-bottom:10px;">Tail Guardrails</span>
+              <h3>Worst-Decile Safety</h3>
+              <p>Mandatory &epsilon;-exploration floor, UCB optimism, and asymmetric log-weight bounds protect rare tail classes (+5.0 pts worst-decile recall).</p>
+            </div>
+          </div>
+          <div class="pillar-card">
+            <div>
+              <span class="tag tag-pink" style="margin-bottom:10px;">Extensible</span>
+              <h3>ModalityAdapter Contract</h3>
+              <p>Verified on 2D vision (<code>Vision2DPatchAdapter</code>) and designed around a clean token-bag adapter interface for future 3D point clouds and text.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Open-Source Documentation Banner -->
+        <div class="editorial-card" style="text-align:center; background:var(--gradient-hero-wash); padding:44px 28px;">
+          <div class="section-label">Documentation &amp; Source</div>
+          <h2 class="section-h2" style="font-size:32px; margin-bottom:12px;">Read the Docs, Reproduce the Paper, or Contribute</h2>
+          <p class="section-desc" style="max-width:580px; margin:0 auto 24px;">
+            Browse the full Python SDK &amp; REST API reference on Read the Docs, explore the verified Kaggle T4 benchmark logs,
+            or open an issue and pull request on GitHub.
+          </p>
+          <div class="hero-actions" style="margin-bottom:0;">
+            <a href="https://twinsieve.readthedocs.io/en/latest/" target="_blank" rel="noopener" class="btn btn-dark">Read the Docs</a>
+            <a href="https://github.com/nikhilgiji/TwinSieve" target="_blank" rel="noopener" class="btn">View on GitHub</a>
+            <a href="paper/main.pdf" target="_blank" class="btn">Read Paper (PDF)</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="site-footer">
+    <div class="wrap-wide">
+      <div class="footer-top">
+        <div>
+          <div class="footer-brand">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="25" height="25" rx="7" fill="#FAFAFA"/>
+              <path d="M7.5 9.5H20.5M9.5 14H18.5M12 18.5H16" stroke="#1A1718" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="19.5" cy="18.5" r="2.2" fill="#4986B4"/>
+            </svg>
+            <span>TwinSieve</span>
+          </div>
+          <p class="footer-tagline">
+            Teacher-free two-tier data selection for compute-efficient computer vision training—open-source PyTorch SDK, REST API, and reproducible research.
+          </p>
+        </div>
+        <div class="footer-col">
+          <h4>Project</h4>
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="research.html">Research</a></li>
+            <li><a href="api.html">API &amp; SDK</a></li>
+            <li><a href="index.html#live-sieve">Live Patch Sieve</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Documentation</h4>
+          <ul>
+            <li><a href="https://twinsieve.readthedocs.io/en/latest/" target="_blank" rel="noopener">Read the Docs</a></li>
+            <li><a href="/api/docs" target="_blank" class="swagger-link">OpenAPI / Swagger</a></li>
+            <li><a href="paper/main.pdf" target="_blank">Technical Paper (PDF)</a></li>
+            <li><a href="demo/twinsieve_dashboard.html" target="_blank">Benchmark Dashboard</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Open Source</h4>
+          <ul>
+            <li><a href="https://github.com/nikhilgiji/TwinSieve" target="_blank" rel="noopener">GitHub Repository</a></li>
+            <li><a href="docs/research_spec.md" target="_blank">Architecture Spec</a></li>
+            <li><a href="docs/kaggle_quickstart.md" target="_blank">Kaggle T4 Repro Guide</a></li>
+            <li><a href="mailto:nikhilgiji3@gmail.com">nikhilgiji3@gmail.com</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 TwinSieve &middot; Open-Source Research &amp; SDK by Nikhil Giji</span>
+        <span>PyTorch + FastAPI &middot; Verified on NVIDIA Tesla T4</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast">Copied to clipboard</div>
+  <script src="web/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Research | Building Data Selection That Evolves | TwinSieve</title>
+  <meta name="description" content="TwinSieve Research: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training, formal propositions, Pareto benchmarks, and failure-mode diagnostics." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Silkscreen&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="web/styles.css" />
+</head>
+<body data-page="research">
+  <!-- ==================== HEADER ==================== -->
+  <header class="site-header">
+    <div class="nav-bar">
+      <a href="index.html" class="brand-mark">
+        <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="25" height="25" rx="7" fill="#1A1718"/>
+          <path d="M7.5 9.5H20.5M9.5 14H18.5M12 18.5H16" stroke="#FAFAFA" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="19.5" cy="18.5" r="2.2" fill="#DAA7D2"/>
+        </svg>
+        <span>TwinSieve</span>
+      </a>
+
+      <nav class="nav-center" aria-label="Primary navigation">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="research.html" class="nav-link active">Research</a>
+        <a href="api.html" class="nav-link">API &amp; SDK</a>
+      </nav>
+
+      <div class="nav-right">
+        <div class="api-pill" id="api-status-pill">
+          <span class="dot"></span>
+          <span id="api-status-text">Checking API…</span>
+        </div>
+        <a href="https://twinsieve.readthedocs.io/en/latest/" target="_blank" rel="noopener" class="btn btn-sm">Docs</a>
+        <a href="paper/main.pdf" target="_blank" class="btn btn-sm btn-dark">Paper PDF</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ==================== RESEARCH HERO ==================== -->
+    <section class="hero-section">
+      <div class="wrap-editorial">
+        <div class="hero-kicker">
+          <span class="accent-dot"></span>
+          <span>TwinSieve Research &middot; cs.CV / cs.LG &middot; December 2026</span>
+        </div>
+        <h1 class="hero-title">
+          Building Data Selection that <span class="gradient-word">Evolves</span> with Vision Models.
+        </h1>
+        <p class="hero-subtitle">
+          We treat data curation as a 2nd-order coupled dynamical system (&theta;<sub>t</sub>, &phi;<sub>t</sub>)—co-evolving
+          both sample-level manifolds and patch-level token budgets directly under strict end-to-end wall-clock budgets.
+        </p>
+        <div class="hero-actions">
+          <a href="paper/main.pdf" target="_blank" class="btn btn-dark">Download Technical Paper (11p PDF)</a>
+          <button class="btn btn-iridescent" id="copy-bibtex-btn" type="button">Copy BibTeX</button>
+          <button class="btn" id="copy-llm-summary-btn" type="button">Copy for Claude / ChatGPT</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== RETHINKING HOW VISION TRAINING WORKS ==================== -->
+    <section id="architecture" class="section-band">
+      <div class="wrap-editorial">
+        <div class="section-head-centered">
+          <div class="section-label">Core Thesis</div>
+          <h2 class="section-h2">Rethinking How Vision Training Works</h2>
+          <p class="section-desc">
+            Real visual streams suffer coupled <em>macro</em> (inter-image) and <em>micro</em> (intra-image) redundancy.
+            TwinSieve unifies four mathematical mechanisms without any external pretrained teacher model.
+          </p>
+        </div>
+
+        <figure class="figure-card" style="margin-bottom:28px;">
+          <img src="paper/media/fig1_architecture.png" alt="TwinSieve Closed-Loop Two-Tier Architecture" />
+          <figcaption>
+            <strong>Figure 1 &mdash; Closed-Loop Two-Tier Co-Evolution.</strong> Sieve 1 (Macro, pre-I/O) filters near-duplicates,
+            mastered head concepts, and corrupted uploads before disk loading. Sieve 2 (Micro, in-batch) retains a 25% stratified
+            spatial scaffold plus 75% foreground surprise patches to accelerate ViT self-attention quadratically.
+          </figcaption>
+        </figure>
+
+        <div class="grid-2" style="margin-bottom:28px;">
+          <div class="pillar-card">
+            <div>
+              <span class="tag tag-indigo" style="margin-bottom:10px;">01 &middot; Adaptive Compute</span>
+              <h3>Scaffolded Visual Token Budgeting</h3>
+              <p>
+                Retaining fraction &kappa; of N patches cuts self-attention FLOPs across all L Transformer blocks from
+                <code>O(LN&sup2;d)</code> to <code>O(L&kappa;&sup2;N&sup2;d)</code> (3.3&times; cut at &kappa;=0.55) while a 25%
+                stratified spatial scaffold guarantees bounded maximum uncovered grid radius <code>&radic;(2N/k_scaf)</code>.
+              </p>
+            </div>
+          </div>
+
+          <div class="pillar-card">
+            <div>
+              <span class="tag tag-seafoam" style="margin-bottom:10px;">02 &middot; Teacher-Free Velocity</span>
+              <h3>Zero-Drift Noise &amp; Mastery Equilibrium</h3>
+              <p>
+                Evaluated before the gradient update on x, self-bootstrapped reducible velocity
+                <code>L_EMA(x) &minus; L_t(x)</code> vanishes in expectation on both mastered examples and unlearnable noise,
+                while a relative noise floor preserves clean-data equilibrium (Proposition 2).
+              </p>
+            </div>
+          </div>
+
+          <div class="pillar-card">
+            <div>
+              <span class="tag tag-pink" style="margin-bottom:10px;">03 &middot; Exact Deduplication</span>
+              <h3>Hyperspherical Geometry &amp; Unique Sizes</h3>
+              <p>
+                Global feature standardization eliminates positive-orthant cone anisotropy (+10.52 pts on clean CIFAR-100),
+                while <code>|c|_unique = &Sigma; 1/k_dup(i)</code> assigns uniform probability per distinct visual concept with
+                O(1) Gumbel queues (Proposition 1).
+              </p>
+            </div>
+          </div>
+
+          <div class="pillar-card">
+            <div>
+              <span class="tag tag-orange" style="margin-bottom:10px;">04 &middot; Non-Stationary Bandits</span>
+              <h3>Asymmetric Discounted Mirror Descent</h3>
+              <p>
+                Discounting stale early boosts (&rho;<sub>mem</sub>=0.85) with asymmetric log-weight bounds
+                <code>[-4.5, +0.75]</code> enables ~90&times; suppression of verified noise while strictly preventing head clusters
+                from starving rare tail or worst-decile classes (+5.0 pts).
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== EFFICIENCY & QUALITATIVE EVIDENCE ==================== -->
+    <section id="efficiency" class="section-band frontier-wash">
+      <div class="wrap-editorial">
+        <div class="section-head-centered">
+          <div class="section-label">Efficiency</div>
+          <h2 class="section-h2">Strict End-to-End Wall-Clock Verification</h2>
+          <p class="section-desc">
+            All experiments execute on a single NVIDIA Tesla T4 GPU under identical wall-clock budgets—deducting 100% of
+            base indexing, spherical k-means setup, projector updates, Sobel extraction, and Mirror Descent steps.
+          </p>
+        </div>
+
+        <figure class="figure-card" style="margin-bottom:22px;">
+          <img src="paper/media/fig2_pareto_suites.png" alt="Wall-Clock Pareto Curves across 3 Vision Suites" loading="lazy" />
+          <figcaption>
+            <strong>Figure 2 &mdash; Wall-Clock Pareto Frontiers.</strong> (a) 224&times;224 pretrained 86M ViT-B/16 matches 120s
+            baselines in 80.1s (~1.5&times; faster) and finishes +2.1 pts higher. (b) Real CIFAR-100 Stress beats 90s of every
+            baseline in ~51s (~1.8&times; faster). (c) On 100% clean CIFAR-100, TwinSieve-Full finishes #1 overall (+1.17 pts)
+            while InfoBatch and Static SemDeDup dip below Uniform.
+          </figcaption>
+        </figure>
+
+        <figure class="figure-card" style="margin-bottom:22px;">
+          <img src="paper/media/fig3_diagnostics_robustness.png" alt="Data Waste Rejection and Group Robustness" loading="lazy" />
+          <figcaption>
+            <strong>Figure 3 &mdash; Data Waste Suppression &amp; Worst-Group Safety.</strong> (a) Raw-Loss (49.6%) and InfoBatch
+            (21.2%) amplify corrupted uploads; TwinSieve slashes noise 32&times; (0.50%) and duplicates 8.9&times; (2.2%).
+            (b) On 86M ViT-B/16, TwinSieve sustains +4.2 pts Tail Accuracy and +5.0 pts Worst-Decile safety across training.
+          </figcaption>
+        </figure>
+
+        <figure class="figure-card">
+          <img src="paper/media/fig4_micro_qualitative.png" alt="Qualitative Tier-2 Scaffolded Patch Selection" loading="lazy" />
+          <figcaption>
+            <strong>Figure 4 &mdash; Live Tier-2 Scaffolded Patch Selection (&kappa;=0.55, 108/196 tokens).</strong> Executed
+            directly through <code>Vision2DPatchAdapter</code> + <code>MicroPatchSelector</code> on real CIFAR-100 images
+            upscaled to 224&times;224: foreground contours receive amber active tokens while cyan scaffold tokens maintain
+            global geometric coverage across dropped background regions.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ==================== OUR RECENT WORK ==================== -->
+    <section id="recent-work" class="section-band">
+      <div class="wrap-editorial">
+        <div class="section-head-centered" style="margin-bottom:32px;">
+          <div class="section-label">Publications &amp; Notes</div>
+          <h2 class="section-h2">Our Recent Work</h2>
+          <div class="chip-group" id="research-filters" style="justify-content:center; margin-top:16px;">
+            <button class="chip active" data-filter="all">All</button>
+            <button class="chip" data-filter="paper">Core Paper</button>
+            <button class="chip" data-filter="ablations">Diagnostics</button>
+            <button class="chip" data-filter="api">SDK &amp; Repro</button>
+            <button class="chip" data-filter="roadmap">Roadmap</button>
+          </div>
+        </div>
+
+        <div class="article-grid" id="research-list">
+          <article class="article-card" data-category="paper">
+            <div>
+              <div class="article-meta">
+                <span class="tag tag-indigo">Preprint</span>
+                <span>Dec 2026 &middot; 11 Pages</span>
+              </div>
+              <h3>TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training</h3>
+              <p>
+                Full mathematical formulation, Propositions 1&ndash;3, Algorithm 1, three real NVIDIA Tesla T4 vision evaluation
+                suites, and apples-to-apples ablation studies.
+              </p>
+            </div>
+            <div class="article-actions">
+              <a href="paper/main.pdf" target="_blank" class="btn btn-xs btn-dark">Read PDF</a>
+              <a href="paper/main.tex" target="_blank" class="btn btn-xs">LaTeX Source</a>
+            </div>
+          </article>
+
+          <article class="article-card" data-category="ablations">
+            <div>
+              <div class="article-meta">
+                <span class="tag tag-orange">Diagnostics</span>
+                <span>Section 5.4 &middot; Table 4</span>
+              </div>
+              <h3>Why Online Vision Pruners Collapse: Cone Anisotropy, Centering Traps &amp; Resolution Scaling</h3>
+              <p>
+                Controlled ablations proving how uncentered cosine-Gram rank fixes duplicate blindness (0.88 &rarr; &lt;0.15)
+                and global hypersphere standardization recovers +10.52 pts on clean natural images.
+              </p>
+            </div>
+            <div class="article-actions">
+              <a href="paper/main.pdf#page=9" target="_blank" class="btn btn-xs btn-dark">Read Ablations</a>
+              <a href="index.html#live-sieve" class="btn btn-xs">Try Live Sieve</a>
+            </div>
+          </article>
+
+          <article class="article-card" data-category="api">
+            <div>
+              <div class="article-meta">
+                <span class="tag tag-seafoam">API &amp; Reproducibility</span>
+                <span>PyTorch + FastAPI + RTD</span>
+              </div>
+              <h3>Open-Source PyTorch SDK, Self-Hosted REST API &amp; Free-Tier Kaggle T4 Reproducibility</h3>
+              <p>
+                Full Read the Docs reference for <code>RecursiveSelectionEngine</code>, <code>TwinSieveClient</code>, and the
+                <code>/v1</code> HTTP API—plus step-by-step instructions to reproduce every benchmark on a single free T4 GPU.
+              </p>
+            </div>
+            <div class="article-actions">
+              <a href="https://twinsieve.readthedocs.io/en/latest/" target="_blank" rel="noopener" class="btn btn-xs btn-dark">Read the Docs</a>
+              <a href="api.html" class="btn btn-xs">API Playground</a>
+              <a href="docs/kaggle_quickstart.md" target="_blank" class="btn btn-xs">Kaggle Guide</a>
+            </div>
+          </article>
+
+          <article class="article-card" data-category="roadmap">
+            <div>
+              <div class="article-meta">
+                <span class="tag tag-pink">Roadmap</span>
+                <span>ModalityAdapter</span>
+              </div>
+              <h3>Beyond 2D Vision: Direct Path to 3D Point Clouds, RGB-D Scenes &amp; Language Models</h3>
+              <p>
+                How TwinSieve's token-bag contract transfers to 3D robotics/LiDAR perception (&gt;80% flat floor/wall points)
+                and future multi-epoch language-model fine-tuning without changing the core engine.
+              </p>
+            </div>
+            <div class="article-actions">
+              <a href="docs/research_spec.md" target="_blank" class="btn btn-xs btn-dark">Architecture Spec</a>
+              <a href="paper/main.pdf#page=10" target="_blank" class="btn btn-xs">Section 6</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="site-footer">
+    <div class="wrap-wide">
+      <div class="footer-top">
+        <div>
+          <div class="footer-brand">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <rect x="1.5" y="1.5" width="25" height="25" rx="7" fill="#FAFAFA"/>
+              <path d="M7.5 9.5H20.5M9.5 14H18.5M12 18.5H16" stroke="#1A1718" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="19.5" cy="18.5" r="2.2" fill="#4986B4"/>
+            </svg>
+            <span>TwinSieve</span>
+          </div>
+          <p class="footer-tagline">
+            Teacher-free two-tier data selection for compute-efficient computer vision training—open-source PyTorch SDK, REST API, and reproducible research.
+          </p>
+        </div>
+        <div class="footer-col">
+          <h4>Project</h4>
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="research.html">Research</a></li>
+            <li><a href="api.html">API &amp; SDK</a></li>
+            <li><a href="index.html#live-sieve">Live Patch Sieve</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Documentation</h4>
+          <ul>
+            <li><a href="https://twinsieve.readthedocs.io/en/latest/" target="_blank" rel="noopener">Read the Docs</a></li>
+            <li><a href="/api/docs" target="_blank" class="swagger-link">OpenAPI / Swagger</a></li>
+            <li><a href="paper/main.pdf" target="_blank">Technical Paper (PDF)</a></li>
+            <li><a href="demo/twinsieve_dashboard.html" target="_blank">Benchmark Dashboard</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Open Source</h4>
+          <ul>
+            <li><a href="https://github.com/nikhilgiji/TwinSieve" target="_blank" rel="noopener">GitHub Repository</a></li>
+            <li><a href="docs/research_spec.md" target="_blank">Architecture Spec</a></li>
+            <li><a href="docs/kaggle_quickstart.md" target="_blank">Kaggle T4 Repro Guide</a></li>
+            <li><a href="mailto:nikhilgiji3@gmail.com">nikhilgiji3@gmail.com</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 TwinSieve &middot; Open-Source Research &amp; SDK by Nikhil Giji</span>
+        <span>Verified on NVIDIA Tesla T4 &middot; PyTorch SDK + FastAPI</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast">Copied to clipboard</div>
+  <script src="web/app.js"></script>
+</body>
+</html>
