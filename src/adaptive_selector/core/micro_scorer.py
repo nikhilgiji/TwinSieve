@@ -96,9 +96,43 @@ class MicroPatchSelector:
 
     @torch.no_grad()
     def select(self, batch: torch.Tensor, step_progress: float = 0.0) -> MicroSelectionResult:
-        """Select active patch/token indices [B, K_keep] using Scaffold + Gumbel-Top-K."""
+        """Select active patch/token indices [B, K_keep] using configured mode (learned, static_sobel, random)."""
+        mode = self.cfg.selection_mode
+        dev = batch.device
+        b = batch.shape[0]
+
+        # Fast-path PatchDropout control: pure uniform random patch dropping with ZERO Sobel overhead
+        if mode == "random":
+            if hasattr(self.adapter, "patch_size") and batch.ndim == 4:
+                p = int(self.adapter.patch_size)
+                n = (batch.shape[2] // p) * (batch.shape[3] // p)
+            else:
+                desc_tmp = self.adapter.extract_unit_descriptors(batch)
+                n = desc_tmp.shape[1]
+            k_keep = max(1, min(n, int(round(n * self.cfg.keep_ratio))))
+            empty_desc = torch.empty((b, n, 0), dtype=torch.float32, device=dev)
+            zero_scores = torch.zeros((b, n), dtype=torch.float32, device=dev)
+            if not self.cfg.enabled or k_keep >= n:
+                all_idx = torch.arange(n, device=dev).unsqueeze(0).expand(b, -1)
+                all_mask = torch.ones((b, n), dtype=torch.bool, device=dev)
+                return MicroSelectionResult(all_idx, all_mask, all_mask.clone(), empty_desc, zero_scores)
+
+            rand_keys = torch.rand((b, n), generator=self.gen, device="cpu").to(dev)
+            keep_indices = torch.topk(rand_keys, k=k_keep, dim=1).indices
+            keep_indices, _ = torch.sort(keep_indices, dim=1)
+            keep_mask = torch.zeros((b, n), dtype=torch.bool, device=dev)
+            keep_mask.scatter_(1, keep_indices, True)
+            scaffold_mask = torch.zeros((b, n), dtype=torch.bool, device=dev)
+            return MicroSelectionResult(
+                keep_indices=keep_indices,
+                keep_mask=keep_mask,
+                scaffold_mask=scaffold_mask,
+                unit_descriptors=empty_desc,
+                predicted_scores=zero_scores,
+            )
+
         desc = self.adapter.extract_unit_descriptors(batch)  # [B, N, d_p]
-        b, n, _ = desc.shape
+        b, n, d = desc.shape
         dev = desc.device
 
         k_keep = max(1, min(n, int(round(n * self.cfg.keep_ratio))))
@@ -108,38 +142,70 @@ class MicroPatchSelector:
             scores = torch.zeros((b, n), dtype=torch.float32, device=dev)
             return MicroSelectionResult(all_idx, all_mask, all_mask.clone(), desc, scores)
 
-        # 1. Global structural scaffold (prevents spatial / 3D geometric collapse)
-        k_scaf = max(1, min(k_keep, int(round(k_keep * self.cfg.scaffold_ratio))))
-        scaf_idx = self.adapter.build_scaffold_indices(
-            batch_size=b,
-            num_units=n,
-            num_scaffold=k_scaf,
-            device=dev,
-            generator=self.gen,
-        )
+        # 1. Global structural scaffold (supports 1d_linear [V1], 2d_grid [Prop 3], random, or none)
+        scaf_mode = self.cfg.scaffold_mode
+        if scaf_mode == "none" or self.cfg.scaffold_ratio <= 0.0:
+            k_scaf = 0
+            scaf_idx = torch.empty((b, 0), dtype=torch.long, device=dev)
+        else:
+            k_scaf = max(1, min(k_keep, int(round(k_keep * self.cfg.scaffold_ratio))))
+            if scaf_mode == "2d_grid" and hasattr(self.adapter, "build_2d_grid_scaffold_indices") and batch.ndim == 4:
+                p = int(self.adapter.patch_size)
+                scaf_idx = self.adapter.build_2d_grid_scaffold_indices(
+                    batch_size=b,
+                    grid_h=batch.shape[2] // p,
+                    grid_w=batch.shape[3] // p,
+                    num_scaffold=k_scaf,
+                    device=dev,
+                    generator=self.gen,
+                )
+            elif scaf_mode == "random":
+                rk = torch.rand((b, n), generator=self.gen, device="cpu").to(dev)
+                scaf_idx = torch.topk(rk, k=k_scaf, dim=1).indices
+            else:
+                scaf_idx = self.adapter.build_scaffold_indices(
+                    batch_size=b,
+                    num_units=n,
+                    num_scaffold=k_scaf,
+                    device=dev,
+                    generator=self.gen,
+                )
         scaffold_mask = torch.zeros((b, n), dtype=torch.bool, device=dev)
-        scaffold_mask.scatter_(1, scaf_idx, True)
+        if k_scaf > 0:
+            scaffold_mask.scatter_(1, scaf_idx, True)
 
-        # 2. Score patches with co-evolving MLP g_{omega_t}
-        self.scorer.eval()
-        scores = self.scorer(desc.to(self.device), step_progress=step_progress).to(dev)
-        self.scorer.train()
+        # 2. Score patches via static structural energy prior OR co-evolving MLP g_{omega_t}
+        if mode == "static_sobel":
+            sig_end = max(1, d - 2)
+            if sig_end >= 3:
+                scores = 0.5 * (desc[..., 1] + desc[..., 2])
+            else:
+                scores = desc[..., :sig_end].mean(dim=-1)
+        else:
+            self.scorer.eval()
+            scores = self.scorer(desc.to(self.device), step_progress=step_progress).to(dev)
+            self.scorer.train()
 
         # 3. Sample remaining (k_keep - k_scaf) patches without replacement via Gumbel-Top-K
         k_adapt = k_keep - k_scaf
         if k_adapt > 0:
-            u = torch.rand((b, n), generator=self.gen, device="cpu").clamp(1e-6, 1.0 - 1e-6).to(dev)
-            gumbel = -torch.log(-torch.log(u))
-            norm_scores = (scores - scores.mean(dim=1, keepdim=True)) / (
-                scores.std(dim=1, keepdim=True, unbiased=False) + 1e-5
-            )
-            eff_temp = max(self.cfg.temperature * (1.8 if self.step < self.cfg.warmup_steps else 1.0), 1e-3)
-            noisy_logits = norm_scores / eff_temp + gumbel
+            if mode == "static_sobel":
+                # Deterministic top-K structural energy (no stochastic noise confounding static prior)
+                masked_scores = scores.masked_fill(scaffold_mask, -1e9)
+                adapt_idx = torch.topk(masked_scores, k=k_adapt, dim=1).indices
+            else:
+                u = torch.rand((b, n), generator=self.gen, device="cpu").clamp(1e-6, 1.0 - 1e-6).to(dev)
+                gumbel = -torch.log(-torch.log(u))
+                norm_scores = (scores - scores.mean(dim=1, keepdim=True)) / (
+                    scores.std(dim=1, keepdim=True, unbiased=False) + 1e-5
+                )
+                eff_temp = max(self.cfg.temperature * (1.8 if self.step < self.cfg.warmup_steps else 1.0), 1e-3)
+                noisy_logits = norm_scores / eff_temp + gumbel
 
-            # Mask out already-chosen scaffold slots so adaptive indices are strictly disjoint
-            noisy_logits = noisy_logits.masked_fill(scaffold_mask, -1e9)
-            adapt_idx = torch.topk(noisy_logits, k=k_adapt, dim=1).indices
-            keep_indices = torch.cat([scaf_idx, adapt_idx], dim=1)
+                # Mask out already-chosen scaffold slots so adaptive indices are strictly disjoint
+                noisy_logits = noisy_logits.masked_fill(scaffold_mask, -1e9)
+                adapt_idx = torch.topk(noisy_logits, k=k_adapt, dim=1).indices
+            keep_indices = torch.cat([scaf_idx, adapt_idx], dim=1) if k_scaf > 0 else adapt_idx
         else:
             keep_indices = scaf_idx
 
@@ -163,6 +229,8 @@ class MicroPatchSelector:
         step_progress: float = 0.0,
     ) -> Dict[str, float]:
         """Recursively update micro scorer omega_t to predict per-patch reducible surprise."""
+        if self.cfg.selection_mode != "learned":
+            return {"micro_scorer_loss": 0.0}
         self.step += 1
         if not self.cfg.enabled or (self.step % self.cfg.update_every != 0):
             return {"micro_scorer_loss": 0.0}

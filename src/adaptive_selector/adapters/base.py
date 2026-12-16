@@ -9,9 +9,9 @@ import torch
 class ModalityAdapter(Protocol):
     """Contract turning raw modality batches into lightweight token/patch descriptors.
 
-    Designing around this protocol ensures the core recursive selection engine
-    transfers from 2D images (Paper #1) to 3D point clouds / RGB-D (Paper #2)
-    and LLM token blocks without changing the selection math or API.
+    Designing around this protocol decouples the core two-tier selection engine from raw input
+    representations, enabling verified 2D image patch selection (``Vision2DPatchAdapter``) and
+    clean extension to 3D point clouds / RGB-D superpoints or token-span language models.
     """
 
     @property

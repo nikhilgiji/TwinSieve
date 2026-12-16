@@ -41,6 +41,98 @@ class UniformSelector:
         del batch_ids, sample_losses
 
 
+class FaithfulSemDeDupSelector:
+    """Faithful SemDeDup (Abbas et al., 2023) baseline on globally standardized descriptors.
+
+    Fixes two V1 baseline confounds identified in research/audit.md:
+      1. Applies global feature standardization before L2-normalization (identical to TwinSieve's
+         EmbeddingIndex), removing positive-orthant cone anisotropy.
+      2. Performs true within-cluster pairwise cosine deduplication at threshold `dup_cos_thresh`
+         (retaining one representative per near-duplicate clique, ordered by distance to centroid)
+         instead of blindly discarding 35% of every cluster.
+    """
+
+    def __init__(
+        self,
+        descriptors: np.ndarray,
+        dup_cos_thresh: float = 0.985,
+        num_clusters: int = 32,
+        seed: int = 42,
+    ) -> None:
+        from adaptive_selector.core.index import spherical_kmeans
+
+        self.rng = np.random.default_rng(seed)
+        self.dup_cos_thresh = dup_cos_thresh
+        raw = descriptors.astype(np.float32)
+        feat_mean = raw.mean(axis=0, keepdims=True)
+        feat_std = raw.std(axis=0, keepdims=True)
+        std_mask = feat_std > 1e-6
+        centered = np.where(std_mask, (raw - feat_mean) / np.where(std_mask, feat_std, 1.0), 0.0)
+        norms = np.linalg.norm(centered, axis=-1, keepdims=True)
+        x = centered / np.maximum(norms, 1e-8)
+
+        assignments, centroids = spherical_kmeans(x, k=num_clusters, n_iter=15, rng=self.rng)
+
+        kept_parts: list[np.ndarray] = []
+        for c in range(len(centroids)):
+            members = np.flatnonzero(assignments == c)
+            n = len(members)
+            if n <= 1:
+                if n == 1:
+                    kept_parts.append(members)
+                continue
+
+            # Order from furthest-to-centroid to closest (matching Abbas et al. 2023 keeping diverse reps)
+            vecs = x[members]
+            centroid_sims = vecs @ centroids[c]
+            order = np.argsort(centroid_sims)  # ascending cosine sim = furthest first
+            ordered_members = members[order]
+            ordered_vecs = vecs[order]
+
+            # Exact pairwise upper-triangular duplicate mask (chunked for large clusters to bound RAM)
+            keep_mask = np.ones(n, dtype=bool)
+            block = 2048
+            for i0 in range(0, n, block):
+                i1 = min(i0 + block, n)
+                # Compare block [i0:i1] against all strictly later items [i0:]
+                sims = ordered_vecs[i0:i1] @ ordered_vecs[i0:].T
+                # Zero out lower triangle + diagonal within the block
+                for local_r in range(i1 - i0):
+                    sims[local_r, : local_r + 1] = -2.0
+                # Drop any later item j that is a near-duplicate of an active earlier item i
+                active_rows = keep_mask[i0:i1]
+                if active_rows.any():
+                    dup_later = (sims[active_rows] >= dup_cos_thresh).any(axis=0)
+                    keep_mask[i0:][dup_later] = False
+
+            kept_parts.append(ordered_members[keep_mask])
+
+        self.pool = np.concatenate(kept_parts).astype(np.int64)
+        self.num_total = len(descriptors)
+        self.num_retained = len(self.pool)
+        self.retained_fraction = float(self.num_retained) / max(self.num_total, 1)
+        self.rng.shuffle(self.pool)
+        self._cursor = 0
+
+    def sample_batch_indices(self, batch_size: int) -> Tuple[np.ndarray, np.ndarray]:
+        out = np.empty(batch_size, dtype=np.int64)
+        filled = 0
+        n = len(self.pool)
+        while filled < batch_size:
+            avail = n - self._cursor
+            take = min(avail, batch_size - filled)
+            out[filled : filled + take] = self.pool[self._cursor : self._cursor + take]
+            filled += take
+            self._cursor += take
+            if self._cursor >= n:
+                self.rng.shuffle(self.pool)
+                self._cursor = 0
+        return out, np.ones(batch_size, dtype=np.float32)
+
+    def observe(self, batch_ids: np.ndarray, sample_losses: np.ndarray) -> None:
+        del batch_ids, sample_losses
+
+
 class RawLossMiningSelector:
     """Naive 1st-order high-loss sampler (expected to fail severely under web/label noise)."""
 
@@ -93,8 +185,10 @@ class InfoBatchSelector:
         self.seen = np.zeros(num_samples, dtype=bool)
         self._active_pool = self.rng.permutation(num_samples)
         self._cursor = 0
+        self.refresh_count = 0
 
     def _refresh_pool(self) -> None:
+        self.refresh_count += 1
         if not self.seen.any():
             self._active_pool = self.rng.permutation(self.num_samples)
             self.weights[:] = 1.0
@@ -176,6 +270,98 @@ class StaticSemDeDupSelector:
             kept.append(members[order])
 
         self.pool = np.concatenate(kept).astype(np.int64)
+        self.rng.shuffle(self.pool)
+        self._cursor = 0
+
+    def sample_batch_indices(self, batch_size: int) -> Tuple[np.ndarray, np.ndarray]:
+        out = np.empty(batch_size, dtype=np.int64)
+        filled = 0
+        n = len(self.pool)
+        while filled < batch_size:
+            avail = n - self._cursor
+            take = min(avail, batch_size - filled)
+            out[filled : filled + take] = self.pool[self._cursor : self._cursor + take]
+            filled += take
+            self._cursor += take
+            if self._cursor >= n:
+                self.rng.shuffle(self.pool)
+                self._cursor = 0
+        return out, np.ones(batch_size, dtype=np.float32)
+
+    def observe(self, batch_ids: np.ndarray, sample_losses: np.ndarray) -> None:
+        del batch_ids, sample_losses
+
+
+class FaithfulSemDeDupSelector:
+    """Faithful SemDeDup (Abbas et al., 2023) baseline on globally standardized descriptors.
+
+    Fixes two V1 baseline confounds identified in research/audit.md:
+      1. Applies global feature standardization before L2-normalization (identical to TwinSieve's
+         EmbeddingIndex), removing positive-orthant cone anisotropy.
+      2. Performs true within-cluster pairwise cosine deduplication at threshold `dup_cos_thresh`
+         (retaining one representative per near-duplicate clique, ordered by distance to centroid)
+         instead of blindly discarding 35% of every cluster.
+    """
+
+    def __init__(
+        self,
+        descriptors: np.ndarray,
+        dup_cos_thresh: float = 0.985,
+        num_clusters: int = 32,
+        seed: int = 42,
+    ) -> None:
+        from adaptive_selector.core.index import spherical_kmeans
+
+        self.rng = np.random.default_rng(seed)
+        self.dup_cos_thresh = dup_cos_thresh
+        raw = descriptors.astype(np.float32)
+        feat_mean = raw.mean(axis=0, keepdims=True)
+        feat_std = raw.std(axis=0, keepdims=True)
+        std_mask = feat_std > 1e-6
+        centered = np.where(std_mask, (raw - feat_mean) / np.where(std_mask, feat_std, 1.0), 0.0)
+        norms = np.linalg.norm(centered, axis=-1, keepdims=True)
+        x = centered / np.maximum(norms, 1e-8)
+
+        assignments, centroids = spherical_kmeans(x, k=num_clusters, n_iter=15, rng=self.rng)
+
+        kept_parts: list[np.ndarray] = []
+        for c in range(len(centroids)):
+            members = np.flatnonzero(assignments == c)
+            n = len(members)
+            if n <= 1:
+                if n == 1:
+                    kept_parts.append(members)
+                continue
+
+            # Order from furthest-to-centroid to closest (matching Abbas et al. 2023 keeping diverse reps)
+            vecs = x[members]
+            centroid_sims = vecs @ centroids[c]
+            order = np.argsort(centroid_sims)  # ascending cosine sim = furthest first
+            ordered_members = members[order]
+            ordered_vecs = vecs[order]
+
+            # Exact pairwise upper-triangular duplicate mask (chunked for large clusters to bound RAM)
+            keep_mask = np.ones(n, dtype=bool)
+            block = 2048
+            for i0 in range(0, n, block):
+                i1 = min(i0 + block, n)
+                # Compare block [i0:i1] against all strictly later items [i0:]
+                sims = ordered_vecs[i0:i1] @ ordered_vecs[i0:].T
+                # Zero out lower triangle + diagonal within the block
+                for local_r in range(i1 - i0):
+                    sims[local_r, : local_r + 1] = -2.0
+                # Drop any later item j that is a near-duplicate of an active earlier item i
+                active_rows = keep_mask[i0:i1]
+                if active_rows.any():
+                    dup_later = (sims[active_rows] >= dup_cos_thresh).any(axis=0)
+                    keep_mask[i0:][dup_later] = False
+
+            kept_parts.append(ordered_members[keep_mask])
+
+        self.pool = np.concatenate(kept_parts).astype(np.int64)
+        self.num_total = len(descriptors)
+        self.num_retained = len(self.pool)
+        self.retained_fraction = float(self.num_retained) / max(self.num_total, 1)
         self.rng.shuffle(self.pool)
         self._cursor = 0
 

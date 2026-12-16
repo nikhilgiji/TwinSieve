@@ -152,9 +152,9 @@ def build_fig1_architecture() -> None:
         title="Sieve 1: Macro Manifold (Pre-I/O)",
         lines=[
             "1. Global Hypersphere Standardize $\\hat{z}_i$",
-            "2. Exact Unique Cluster Sizes:",
+            "2. Deduplicated Cluster Mass:",
             "   $|c|_{\\mathrm{unique}} = \\Sigma_{i \\in c}\\, 1 / k_{\\mathrm{dup}}(i)$",
-            "3. $O(1)$ Weighted Gumbel Queues",
+            "3. Cached Weighted Gumbel Queues",
             "4. Amortized Projector $\\psi_t \\to \\mathcal{C}_t$",
             "5. Asymmetric Discounted Mirror Descent",
             "   (velocity $\\tilde{v}_t$, uncentered rank $\\hat{\\rho}_t$)"
@@ -237,10 +237,10 @@ def build_fig1_architecture() -> None:
     ax.text(
         7.02, 0.44,
         "Stop-grad backbone features $\\mathrm{sg}(h_{\\theta_t})$ align projector $\\psi_t$ (every 12 steps)  •  "
-        "Reducible velocity updates $\\pi_{t+1}$ & patch scorer $g_{\\omega_t}$ (every 8 steps)\n"
-        "Measure-preserving spherical 2-means splits refine frontier clusters  •  "
+        "EMA probes (every 8 steps) drive $\\pi_{t+1}$; aux patch head updates $g_{\\omega_t}$ (every 32 steps)\n"
+        "Spherical 2-means splits refine frontier clusters  •  "
         "Live Data Waste Audit exported via export_audit_report()",
-        ha="center", va="center", fontsize=6.9, color="#334155", linespacing=1.35, zorder=3
+        ha="center", va="center", fontsize=6.6, color="#334155", linespacing=1.35, zorder=3
     )
 
     # Feedback connectors from Backbone down to banner and up to Sieve 1 & Sieve 2
@@ -256,12 +256,12 @@ def build_fig1_architecture() -> None:
     )
     ax.add_patch(badge)
     ax.text(
-        1.175, 0.74, "Verified T4 GPU Gains",
+        1.175, 0.74, "V1 T4 Pilot (CIFAR-100)",
         ha="center", va="center", fontsize=7.6, fontweight="bold", color="white", zorder=3
     )
     ax.text(
-        1.175, 0.41, "1.5–1.8× faster • +5.0 worst-10%\n18–32× noise cut • 0% clean drop",
-        ha="center", va="center", fontsize=6.6, color="#CBD5E1", linespacing=1.32, zorder=3
+        1.175, 0.41, "+2.1–3.9 Top-1 • +5.0 worst-10%\n18–32× synth. noise cut • +1.17 clean",
+        ha="center", va="center", fontsize=6.3, color="#CBD5E1", linespacing=1.32, zorder=3
     )
 
     fig.savefig(PAPER_MEDIA / "fig1_architecture.png", dpi=300, bbox_inches="tight", pad_inches=0.06)
@@ -280,18 +280,24 @@ def _plot_vfm_panel(ax, show_legend=True):
         ("static_semdedup", "vfm_static_semdedup.json", COLORS["static_semdedup"], ":", "^", 1.8),
         ("resel_full", "vfm_resel_full.json", COLORS["twinsieve_full"], "-", "D", 2.5),
     ]
+    vfm_labels = {
+        "uniform": "Uniform Random",
+        "infobatch": "InfoBatch* (<1 ep.)",
+        "static_semdedup": "Static SemDeDup†",
+        "resel_full": "TwinSieve-Full (Tier 1+2)",
+    }
     for key, fname, col, ls, mk, lw in vfm_files:
         d = load_json(fname)
         xs = [h["wall_sec"] for h in d["history"]]
         ys = [h["top1"] for h in d["history"]]
-        ax.plot(xs, ys, label=LABELS[key], color=col, linestyle=ls, marker=mk, markersize=5.5, linewidth=lw, zorder=4 if key == "resel_full" else 3)
+        ax.plot(xs, ys, label=vfm_labels[key], color=col, linestyle=ls, marker=mk, markersize=5.5, linewidth=lw, zorder=4 if key == "resel_full" else 3)
 
-    # Speedup annotation: baseline 120s ~76.7% matched at ~80.1s (76.4%)
+    # Interpolated crossing of 76.70% between (80.1s, 76.40%) and (120.0s, 78.80%) is ~85.1s
     ax.axhline(76.7, color="#94A3B8", linestyle="--", linewidth=0.9, zorder=1)
     ax.annotate(
-        "~1.5× faster\n(80.1s vs 120s)",
-        xy=(81.5, 76.7), xytext=(52, 77.6),
-        fontsize=7.8, fontweight="bold", color="#1D4ED8",
+        "Interp. ~85.1s (~1.41×)\n(80.1s: 76.40% vs 76.70%)",
+        xy=(85.1, 76.7), xytext=(45.5, 77.7),
+        fontsize=7.3, fontweight="bold", color="#1D4ED8",
         arrowprops=dict(arrowstyle="->", color="#1D4ED8", lw=1.2),
         bbox=dict(boxstyle="round,pad=0.2", facecolor="#EFF6FF", edgecolor="#BFDBFE", lw=0.8),
         zorder=5
@@ -304,9 +310,9 @@ def _plot_vfm_panel(ax, show_legend=True):
         bbox=dict(boxstyle="round,pad=0.2", facecolor="#ECFDF5", edgecolor="#A7F3D0", lw=0.8),
         zorder=5
     )
-    ax.set_title("(a) 224×224 ViT-B/16 (86M, 196 Tokens)")
-    ax.set_xlabel("Wall-Clock GPU Time (s, incl. setup & selector)")
-    ax.set_ylabel("Validation Top-1 Accuracy (%)")
+    ax.set_title("(a) 224×224 ViT-B/16 (86M, CIFAR-100 Stress)")
+    ax.set_xlabel("Wall-Clock GPU Time (s, incl. 0.99s setup & EMA)")
+    ax.set_ylabel("Test-Slice Top-1 Accuracy (%)")
     ax.set_xlim(36, 124)
     ax.set_ylim(64, 80.2)
     ax.grid(True, linestyle="--", alpha=0.35, color="#94A3B8")
@@ -335,9 +341,9 @@ def _plot_cifar_panel(ax, fname: str, title: str, annotate_speedup: bool = True,
     if annotate_speedup:
         ax.axhline(27.24, color="#94A3B8", linestyle="--", linewidth=0.9, zorder=1)
         ax.annotate(
-            "~1.8× faster\n(~51s vs 90s)",
-            xy=(51.5, 27.24), xytext=(24.5, 28.4),
-            fontsize=7.8, fontweight="bold", color="#1D4ED8",
+            "Interp. ~52.3s loop\n(~58.1s w/ 5.8s index)",
+            xy=(52.3, 27.24), xytext=(22.5, 28.4),
+            fontsize=7.2, fontweight="bold", color="#1D4ED8",
             arrowprops=dict(arrowstyle="->", color="#1D4ED8", lw=1.2),
             bbox=dict(boxstyle="round,pad=0.2", facecolor="#EFF6FF", edgecolor="#BFDBFE", lw=0.8),
             zorder=6
@@ -345,9 +351,9 @@ def _plot_cifar_panel(ax, fname: str, title: str, annotate_speedup: bool = True,
         ax.set_ylim(7, 32.8)
     else:
         ax.annotate(
-            "Zero Regression:\n#1 Overall (+1.17 pts)",
-            xy=(90.0, 37.09), xytext=(45.0, 36.2),
-            fontsize=7.6, fontweight="bold", color="#047857",
+            "Full: +1.17 Top-1 (-0.16 Tail)\nMacro-only: -1.38 Top-1",
+            xy=(90.0, 37.09), xytext=(33.0, 35.8),
+            fontsize=7.1, fontweight="bold", color="#047857",
             arrowprops=dict(arrowstyle="->", color="#059669", lw=1.2),
             bbox=dict(boxstyle="round,pad=0.2", facecolor="#ECFDF5", edgecolor="#A7F3D0", lw=0.8),
             zorder=6
@@ -355,7 +361,7 @@ def _plot_cifar_panel(ax, fname: str, title: str, annotate_speedup: bool = True,
         ax.set_ylim(11, 39.8)
 
     ax.set_title(title)
-    ax.set_xlabel("Wall-Clock GPU Time (s, incl. setup & selector)")
+    ax.set_xlabel("Training-Loop Wall-Clock Time (s; excl. pre-index)")
     ax.set_xlim(20, 93)
     ax.grid(True, linestyle="--", alpha=0.35, color="#94A3B8")
     ax.spines["top"].set_visible(False)
@@ -367,10 +373,10 @@ def _plot_cifar_panel(ax, fname: str, title: str, annotate_speedup: bool = True,
 def build_fig2_pareto() -> None:
     fig, axes = plt.subplots(1, 3, figsize=(13.2, 3.85))
     _plot_vfm_panel(axes[0], show_legend=True)
-    _plot_cifar_panel(axes[1], "cifar100_stress.json", "(b) Real CIFAR-100 Stress (Noise+Dup+LT)", annotate_speedup=True, show_legend=True)
-    _plot_cifar_panel(axes[2], "cifar100_clean.json", "(c) 100% Clean CIFAR-100 (Zero-Reg.)", annotate_speedup=False, show_legend=False)
-    axes[1].set_ylabel("Validation Top-1 Accuracy (%)")
-    axes[2].set_ylabel("Validation Top-1 Accuracy (%)")
+    _plot_cifar_panel(axes[1], "cifar100_stress.json", "(b) CIFAR-100 Stress (Synth. Noise+Dup+LT)", annotate_speedup=True, show_legend=True)
+    _plot_cifar_panel(axes[2], "cifar100_clean.json", "(c) 100% Clean Balanced CIFAR-100", annotate_speedup=False, show_legend=False)
+    axes[1].set_ylabel("Test Top-1 Accuracy (%)")
+    axes[2].set_ylabel("Test Top-1 Accuracy (%)")
     fig.tight_layout(w_pad=1.6)
     fig.savefig(PAPER_MEDIA / "fig2_pareto_suites.png", dpi=300, bbox_inches="tight", pad_inches=0.06)
     plt.close(fig)
@@ -430,26 +436,32 @@ def build_fig3_diagnostics() -> None:
     ax1.set_xticklabels(short_names, fontsize=8.0)
     ax1.set_ylabel("Fraction of Training Batches (%)")
     ax1.set_ylim(0, 56.5)
-    ax1.set_title("(a) Data Waste Exposure on CIFAR-100 Stress (Lower is Better)")
+    ax1.set_title("(a) Synthetic Noise & Dup Exposure (CIFAR-100 Stress)")
     ax1.grid(axis="y", linestyle="--", alpha=0.35, color="#94A3B8")
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
     ax1.legend(loc="upper right", frameon=True, framealpha=0.95, edgecolor="#E2E8F0")
 
-    # Panel (b): Worst-Decile & Tail-Class Safety Trajectory on 86M ViT-B/16
+    # Panel (b): Worst-Decile & Tail-Class Recall Trajectory on 86M ViT-B/16
     vfm_runs = [
         ("uniform", "vfm_uniform.json", COLORS["uniform"], "--", "o"),
         ("infobatch", "vfm_infobatch.json", COLORS["infobatch"], "-.", "s"),
         ("static_semdedup", "vfm_static_semdedup.json", COLORS["static_semdedup"], ":", "^"),
         ("resel_full", "vfm_resel_full.json", COLORS["twinsieve_full"], "-", "D"),
     ]
+    vfm_labels_b = {
+        "uniform": "Uniform Random",
+        "infobatch": "InfoBatch* (<1 ep.)",
+        "static_semdedup": "Static SemDeDup†",
+        "resel_full": "TwinSieve-Full (Tier 1+2)",
+    }
     for key, fname, col, ls, mk in vfm_runs:
         d = load_json(fname)
         xs = [h["wall_sec"] for h in d["history"]]
         tail = [h["tail_acc"] for h in d["history"]]
         wd = [h["worst_decile_acc"] for h in d["history"]]
         lw = 2.4 if key == "resel_full" else 1.5
-        ax2.plot(xs, tail, color=col, linestyle=ls, marker=mk, markersize=5.2, linewidth=lw, label=LABELS[key])
+        ax2.plot(xs, tail, color=col, linestyle=ls, marker=mk, markersize=5.2, linewidth=lw, label=vfm_labels_b[key])
         ax2.plot(xs, wd, color=col, linestyle=ls, marker=mk, markersize=4.2, linewidth=lw * 0.85, alpha=0.68)
 
     # Clear band annotations separating Tail vs Worst-Decile curves
@@ -472,8 +484,8 @@ def build_fig3_diagnostics() -> None:
     ax2.text(40, 67.5, "Upper curves: Bottom-25% Tail Classes", fontsize=7.3, style="italic", color="#475569")
     ax2.text(40, 21.0, "Lower curves: Worst-Decile Classes", fontsize=7.3, style="italic", color="#475569")
 
-    ax2.set_title("(b) Tail & Worst-Decile Safety on 86M ViT-B/16 (120s T4)")
-    ax2.set_xlabel("Wall-Clock GPU Time (s, incl. setup & selector)")
+    ax2.set_title("(b) Tail & Worst-Decile Recall on 86M ViT-B/16 (120s T4)")
+    ax2.set_xlabel("Wall-Clock GPU Time (s, incl. 0.99s setup & EMA)")
     ax2.set_ylabel("Class Group Accuracy (%)")
     ax2.set_xlim(36, 134)
     ax2.set_ylim(16, 77.5)

@@ -29,22 +29,25 @@
 \rhead{}
 \fancyhead[LO]{TwinSieve: Teacher-Free Two-Tier Data Selection}
 
-\title{TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training}
+\title{TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training\\{\large\normalfont Preliminary Technical Report (v1)}}
 
 \author{
   Nikhil Francis Giji \\
   Independent AI Research \\
   \texttt{nikhilgiji3@gmail.com} \\
-  \url{https://github.com/nikhilgiji/TwinSieve}
+  \url{https://github.com/nikhilgiji/TwinSieve} \\
+  DOI: \href{https://doi.org/10.5281/zenodo.25288985}{\texttt{10.5281/zenodo.25288985}}
 }
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Training and adapting modern Vision Transformers (ViTs) wastes substantial GPU compute on two coupled forms of visual redundancy: \emph{macro} (inter-image) redundancy---near-duplicate frames, over-represented head concepts, and corrupted unlearnable uploads---and \emph{micro} (intra-image) redundancy---uniform sky, walls, and background patches that dominate quadratic self-attention FLOPs while contributing minimal gradient signal. Existing curation paradigms address neither holistically under realistic wall-clock budgets: static offline pruning degrades at longer compute horizons due to multi-epoch repetition decay; loss-based online pruners such as InfoBatch amplify high-loss corrupted images and degrade tail recall; reference-guided selectors such as RHO-LOSS and JEST require a pretrained curated teacher and incur super-batch forward-pass overhead; and visual token-pruning methods largely accelerate inference rather than training.
+Training and adapting Vision Transformers (ViTs) can waste substantial GPU compute on two coupled forms of visual redundancy: \emph{macro} (inter-image) redundancy---near-duplicate frames, over-represented head classes, and corrupted unlearnable samples---and \emph{micro} (intra-image) redundancy---uniform sky, walls, and background patches that inflate quadratic self-attention costs while contributing limited discriminative signal. Existing curation paradigms address neither jointly without external reference models: static offline pruning can degrade over longer multi-epoch horizons; loss-based online pruners such as InfoBatch can over-sample high-loss corrupted images; reference-guided selectors such as RHO-LOSS and JEST require a pretrained curated teacher and incur super-batch scoring overhead; and visual token-pruning methods largely target inference rather than training.
 
-We introduce \textbf{TwinSieve}, a \emph{teacher-free}, two-tier co-evolving data-selection framework that jointly optimizes sample selection and intra-image token budgeting alongside the vision backbone $\theta_t$. At \textbf{Tier~1 (Macro Sieve, pre-I/O)}, TwinSieve globally standardizes lightweight gradient-free image descriptors onto the unit hypersphere, computes exact deduplicated cluster sizes $|c|_{\text{unique}} = \sum_{i \in c} 1/k_{\text{dup}}(i)$ with $O(1)$-amortized Gumbel queues, refines cluster geometry via an amortized MLP projector ($\theta_t \to \psi_t \to \mathcal{C}_t$) with measure-preserving splits, and updates sampling probabilities through \emph{Asymmetric Discounted Non-Stationary Mirror Descent} driven by self-bootstrapped reducible learning velocity ($\mathcal{L}_{\theta_{\text{EMA}}} - \mathcal{L}_{\theta_t}$) and uncentered cosine-Gram effective rank. At \textbf{Tier~2 (Micro Sieve, in-batch)}, TwinSieve preserves global spatial layout with a mandatory 25\% stratified uniform scaffold while allocating the remaining active patch budget via a co-evolving residual surprise scorer, reducing ViT self-attention cost quadratically directly on wall-clock time. Evaluated strictly under identical end-to-end NVIDIA Tesla T4 wall-clock budgets (charging 100\% of indexing, clustering, and selector time against training), TwinSieve sweeps all three real vision benchmarks: (1)~on 224$\times$224 pretrained 86M \texttt{ViT-B/16} post-training under noisy, duplicated, 10$\times$ long-tail uploads, TwinSieve matches 120s baseline accuracy in \textbf{80.1s ($\sim$1.5$\times$ speedup)}, finishes \textbf{+2.1 pts} higher in Top-1, \textbf{+4.2 pts} higher on tail classes, and \textbf{+5.0 pts higher in worst-decile safety recall}, while cutting noise \textbf{18$\times$} and duplicates \textbf{8.1$\times$} at \textbf{4.17\%} total overhead; (2)~on from-scratch CIFAR-100 stress benchmarks, TwinSieve reaches baseline 90s accuracy in \textbf{$\sim$51s ($\sim$1.8$\times$ speedup)} while suppressing noise \textbf{32$\times$}; and (3)~on 100\% clean balanced CIFAR-100, TwinSieve still ranks \textbf{\#1 overall (+1.17 pts over Uniform)}, proving zero clean-data regression.
+We introduce \textbf{TwinSieve}, a \emph{teacher-free}, two-tier co-evolving data-selection framework that jointly coordinates pre-I/O sample selection and in-batch token budgeting alongside the vision backbone $\theta_t$, using an internal lagging exponential moving average ($\theta_{\text{EMA}}$) rather than an external pretrained selection teacher. At \textbf{Tier~1 (Macro Sieve, pre-I/O)}, TwinSieve globally standardizes lightweight gradient-free image descriptors ($d_0 = 118$) onto the unit hypersphere, computes deduplicated cluster sizes $|c|_{\text{unique}} = \sum_{i \in c} 1/k_{\text{dup}}(i)$ with cached Gumbel-max queues, refines cluster geometry via an amortized MLP projector ($\theta_t \to \psi_t \to \mathcal{C}_t$) with spherical 2-means splits, and updates sampling probabilities through \emph{Asymmetric Discounted Non-Stationary Mirror Descent} driven by self-bootstrapped reducible velocity ($\mathcal{L}_{\theta_{\text{EMA}}} - \mathcal{L}_{\theta_t}$) and uncentered cosine-Gram effective rank. At \textbf{Tier~2 (Micro Sieve, in-batch)}, TwinSieve combines a mandatory 25\% stratified spatial scaffold with a residual structural-prior plus MLP patch scorer that physically removes discarded tokens before Transformer blocks, reducing self-attention complexity quadratically ($O(L\kappa^2 N^2 d)$ vs.\ $O(LN^2d)$, alongside linear FFN reductions $O(L\kappa N d^2)$).
+
+In preliminary single-seed (\texttt{seed=42}) NVIDIA Tesla T4 evaluations across three CIFAR-100-derived configurations---pretrained 224$\times$224 \texttt{ViT-B/16} (86M) adaptation (120s), from-scratch CIFAR-100 synthetic stress (90s), and 100\% clean balanced CIFAR-100 (90s)---TwinSieve-Full shows promising compute-efficiency gains: (1)~on 224$\times$224 \texttt{ViT-B/16} under synthetic random-pixel noise, Class-0 Gaussian-jitter duplicates, and 10$\times$ long-tail skew, TwinSieve-Full reaches \textbf{76.40\%} Top-1 at 80.1s (within 0.30 pts of Uniform's 120s 76.70\%, linearly interpolated crossing $\sim$85.1s / $\sim$1.41$\times$; exact observed match at 120s) and finishes at \textbf{78.80\% Top-1 (+2.10 pts)}, \textbf{71.20\% Tail (+4.20 pts)}, and \textbf{55.0\% Worst-Decile (+5.0 pts)} with 600 vs.\ 385 updates (+56\%) and 4.17\% measured selector-step overhead (excluding EMA probe passes, which are included in the 120s total clock); (2)~on from-scratch CIFAR-100 synthetic stress, TwinSieve-Full reaches \textbf{30.87\% Top-1 (+3.92 pts)} and \textbf{13.76\% Tail (+4.32 pts)} with 32$\times$ lower synthetic-noise exposure; and (3)~on clean balanced CIFAR-100, TwinSieve-Full reaches \textbf{37.09\% Top-1 (+1.17 pts)} with comparable tail accuracy (38.44\% vs.\ 38.60\%, $-0.16$ pts), whereas Tier~1 alone dips $-1.38$ pts Top-1. We transparently document key V1 experimental caveats---including single-dataset/single-seed scope, synthetic pixel-space noise separability, baseline epoch/deduplication limits, and an auxiliary patch-reconstruction loss---that define our controlled multi-seed V2 validation roadmap (Section~\ref{sec:limitations}).
 \end{abstract}
 
 \keywords{Adaptive Data Selection \and Vision Foundation Models \and Dynamic Patch Budgeting \and Coreset Selection \and Non-Stationary Bandits \and Compute-Efficient Computer Vision}
@@ -62,7 +65,7 @@ The wall-clock compute required to train and adapt Vision Transformers \cite{dos
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{fig1_architecture.png}
-  \caption{\textbf{Overview of TwinSieve.} TwinSieve couples two lightweight, teacher-free sieves into a closed-loop dynamical system $(\theta_t, \phi_t)$. \textbf{Sieve 1 (Macro, pre-I/O)} filters near-duplicates, mastered head concepts, and corrupted uploads before disk loading via globally standardized hyperspherical manifolds, exact deduplicated cluster sizes $|c|_{\text{unique}}$, and Asymmetric Discounted Mirror Descent. \textbf{Sieve 2 (Micro, in-batch)} combines a 25\% stratified spatial scaffold with a co-evolving surprise scorer to drop redundant background patches and accelerate ViT self-attention quadratically. Both sieves co-evolve using stop-gradient backbone features and self-bootstrapped reducible velocity ($\mathcal{L}_{\theta_{\text{EMA}}} - \mathcal{L}_{\theta_t}$) with zero external teacher model.}
+  \caption{Overview of TwinSieve (v1). TwinSieve couples two lightweight, teacher-free sieves into a closed-loop system $(\theta_t, \phi_t)$ using an internal lagging EMA copy $\theta_{\text{EMA}}$ (no external pretrained teacher). \textbf{Sieve 1 (Macro, pre-I/O)} filters duplicates, mastered head clusters, and synthetic corrupted images before batch loading via globally standardized hyperspherical clusters, deduplicated cluster mass $|c|_{\text{unique}}$, and Asymmetric Discounted Mirror Descent. \textbf{Sieve 2 (Micro, in-batch)} combines a 25\% stratified spatial scaffold with a structural-prior plus residual MLP scorer to drop redundant background patches and physically shorten Transformer token sequences.}
   \label{fig:architecture}
 \end{figure}
 
@@ -76,13 +79,14 @@ To situate existing work cleanly, we organize data-selection paradigms into thre
 Recent literature highlights two urgent gaps that hinder practical deployment of dynamic data selection. First, ``select-then-train'' benchmarks frequently omit scoring and indexing costs from wall-clock budgets and report only aggregate clean top-1 accuracy---masking both how dynamic pruning alters hard-sample memorization and privacy dynamics \cite{joshi2026pruneprotect} and how loss-driven selection degrades \emph{tail and worst-decile class recall} under realistic long-tail corruption. Second, while visual token sparsification has matured for \emph{inference} in ViTs and vision-language models \cite{rao2021dynamicvit,liang2022evit,bolya2023tome,liu2026twinprune,shi2026saprune} and two-tier selection has emerged for language modeling \cite{chen2026qcs,wang2026blade}, no lightweight, teacher-free system unifies \emph{training-time} pre-I/O sample selection and intra-image patch budgeting under strict end-to-end wall-clock accounting.
 
 \begin{table}[t]
-  \caption{Taxonomy of data-selection and token-reduction paradigms for vision training. \textbf{TwinSieve} uniquely combines 2nd-order co-evolution, strictly teacher-free noise immunity, joint macro+micro training acceleration, worst-decile safety, and verified wall-clock accounting.}
+  \caption{Qualitative positioning of data-selection and token-reduction paradigms for vision training. \textbf{TwinSieve (v1)} combines teacher-free macro sample selection and in-batch training-time patch dropping using an internal lagging EMA reference ($\theta_{\text{EMA}}$). $^*$Reported 4.17\% covers selector steps only; EMA probe passes sit inside total 120s runtime and add $1\times$ parameter memory.}
   \label{tab:taxonomy}
   \centering
-  \small
+  \footnotesize
+  \resizebox{\linewidth}{!}{%
   \begin{tabular}{lccccc}
     \toprule
-    \textbf{Paradigm / Method} & \textbf{Order} & \textbf{Teacher-Free} & \textbf{Noise Immune} & \textbf{Macro + Micro} & \textbf{Training Overhead} \\
+    \textbf{Paradigm / Method} & \textbf{Order} & \textbf{Teacher-Free} & \textbf{Synth.\ Noise Suppr.} & \textbf{Macro + Micro} & \textbf{Training Overhead} \\
     \midrule
     Uniform Random & --- & Yes & No & No & 0\% \\
     SemDeDup \cite{abbas2023semdedup} / EL2N \cite{paul2021el2n} & 0th & Partial & No & Macro only (static) & Offline index \\
@@ -91,17 +95,17 @@ Recent literature highlights two urgent gaps that hinder practical deployment of
     RHO-LOSS \cite{mindermann2022rholoss} / JEST \cite{evans2024jest} & 1st & \textbf{No} & Yes (via teacher) & Macro only & Super-batch fwd tax \\
     TwinPrune \cite{liu2026twinprune} / SAPrune \cite{shi2026saprune} & --- & Yes & No & Micro (VLM/VLA infer) & Inference-time \\
     \rowcolor{emeraldbg}
-    \textbf{TwinSieve (Ours)} & \textbf{2nd} & \textbf{Yes} & \textbf{Yes (18--32$\times$)} & \textbf{Yes (Joint Training)} & \textbf{4.17\% (ViT-B/16)} \\
+    \textbf{TwinSieve (Ours, v1)} & \textbf{2nd} & \textbf{Yes} & \textbf{18--32$\times$ (synth.)} & \textbf{Yes (Joint Training)} & \textbf{4.17\% sel.$^*$ (ViT-B/16)} \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 \end{table}
 
-\paragraph{Contributions.} We present \textbf{TwinSieve} (Figure~\ref{fig:architecture}), packaged as a drop-in PyTorch SDK (\texttt{adaptive-selector}), with four primary contributions:
+\paragraph{Contributions.} We present \textbf{TwinSieve v1} (Figure~\ref{fig:architecture}), packaged as an open-source PyTorch SDK (\texttt{adaptive-selector}), with four scoped contributions:
 \begin{enumerate}
-  \item \textbf{Teacher-Free Two-Tier Co-Evolving Architecture:} We unify pre-I/O Macro Manifold Selection (Tier~1) with in-batch Scaffolded Patch Budgeting (Tier~2) through a variable-cost token-bag abstraction requiring zero pretrained teacher models.
-  \item \textbf{Mathematical Resolution of Real-World Vision Failure Modes:} Through controlled diagnostics on natural imagery, we uncover and solve three subtle failure modes---positive-orthant cone anisotropy in image statistics, mean-centering collapse of near-duplicate effective rank, and class starvation under undamped bandit updates---via global hypersphere standardization, exact unique cluster sizes $|c|_{\text{unique}}$, uncentered cosine-Gram effective rank, and Asymmetric Discounted Mirror Descent (formalized in Propositions~\ref{prop:dedup}--\ref{prop:scaffold}).
-  \item \textbf{Strict End-to-End Wall-Clock Verification on Real GPU Workloads:} Evaluated on a single NVIDIA Tesla T4 with 100\% of setup, indexing, clustering, and selector execution deducted from the clock, TwinSieve achieves a 3-for-3 vision sweep: \textbf{$\sim$1.5$\times$ speedup} and \textbf{+5.0 pts worst-decile safety} on 224$\times$224 pretrained 86M \texttt{ViT-B/16} (4.17\% overhead), \textbf{$\sim$1.8$\times$ speedup} and \textbf{32$\times$ noise cut} on CIFAR-100 Stress, and \textbf{\#1 accuracy (+1.17 pts over Uniform)} on 100\% clean balanced CIFAR-100.
-  \item \textbf{Live Data Waste Diagnostics and Clean Extensibility:} TwinSieve converts live selection telemetry into an automated cluster-level \emph{Data Waste Audit} (\texttt{export\_audit\_report()}) at zero annotation cost, while its \texttt{ModalityAdapter} contract provides a direct future adaptation path to 3D point clouds and language models.
+  \item \textbf{Teacher-Free Two-Tier Co-Evolving Architecture:} We unify pre-I/O Macro Manifold Selection (Tier~1) with in-batch Scaffolded Patch Budgeting (Tier~2) through a variable-cost token-bag abstraction requiring no external pretrained selection teacher (relying instead on an internal lagging EMA copy $\theta_{\text{EMA}}$).
+  \item \textbf{Diagnosis and Fixes for Practical Vision Failure Modes:} On CIFAR-100 imagery, we diagnose three failure modes of naive online selectors---positive-orthant cone anisotropy in non-negative image statistics, mean-centering collapse of near-duplicate effective rank, and class starvation under undamped bandit updates---and address them via global hypersphere standardization, deduplicated cluster mass $|c|_{\text{unique}}$, uncentered cosine-Gram effective rank, and Asymmetric Discounted Mirror Descent (Propositions~\ref{prop:dedup}--\ref{prop:scaffold}).
+  \item \textbf{Preliminary NVIDIA Tesla T4 Wall-Clock Pilots (CIFAR-100):} Under single-seed (\texttt{seed=42}) T4 wall-clock budgets across three CIFAR-100-derived configurations, TwinSieve-Full reaches \textbf{78.80\% Top-1 (+2.10 pts)}, \textbf{71.20\% Tail (+4.20 pts)}, and \textbf{55.0\% Worst-Decile (+5.0 pts)} on 224$\times$224 pretrained \texttt{ViT-B/16} (+56\% updates), \textbf{30.87\% Top-1 (+3.92 pts)} on from-scratch CIFAR-100 synthetic stress, and \textbf{37.09\% Top-1 (+1.17 pts)} on clean balanced CIFAR-100 (with $-0.16$ pts Tail and $-1.38$ pts for Tier~1 alone). We explicitly audit timing, baseline, and synthetic-noise caveats in Sections~\ref{sec:setup} and \ref{sec:limitations}.
+  \item \textbf{Live Data Waste Diagnostics and Open-Source Tooling:} TwinSieve emits cluster-level diagnostics via \texttt{export\_audit\_report()} and exposes a modular \texttt{ModalityAdapter} interface, REST API, and full code/logs for reproducible V2 follow-up.
 \end{enumerate}
 
 % ============================================================================
@@ -141,22 +145,22 @@ Natural-image statistics such as local standard deviation and Sobel edge magnitu
   \label{eq:std_sphere}
 \end{equation}
 
-\paragraph{Exact Deduplicated Cluster Sizes and $O(1)$ Gumbel Queues.}
-Inside each cluster $c \in \mathcal{C}_t$, TwinSieve estimates each sample's local near-duplicate multiplicity $k_{\text{dup}}(i) = \sum_{j \in c} \mathbb{I}[\langle z_i^{(t)}, z_j^{(t)} \rangle \ge \tau_{\text{dup}}]$ ($\tau_{\text{dup}} = 0.985$, approximated via a 1,024-sample reference subset when $|c| > 1500$). Assigning intra-cluster weights $w_i = 1 / k_{\text{dup}}(i)$ defines the \textbf{exact deduplicated unique cluster size}:
+\paragraph{Deduplicated Cluster Sizes and Cached Gumbel Queues.}
+Inside each cluster $c \in \mathcal{C}_t$, TwinSieve estimates each sample's local near-duplicate multiplicity $k_{\text{dup}}(i) = \sum_{j \in c} \mathbb{I}[\langle z_i^{(t)}, z_j^{(t)} \rangle \ge \tau_{\text{dup}}]$ ($\tau_{\text{dup}} = 0.985$). For $|c| \le 1500$, all pairwise cosines inside $c$ are evaluated directly; for $|c| > 1500$, $k_{\text{dup}}(i)$ is estimated via a random 1,024-sample reference subset scaled by $|c|/1024$. Assigning intra-cluster weights $w_i = 1 / k_{\text{dup}}(i)$ defines the deduplicated cluster mass:
 \begin{equation}
   |c|_{\text{unique}} = \sum_{i \in c} \frac{1}{k_{\text{dup}}(i)}.
   \label{eq:unique_size}
 \end{equation}
 
-\begin{proposition}[Exact Deduplication Invariance]
+\begin{proposition}[Clique-Ideal Deduplication Invariance]
 \label{prop:dedup}
-Suppose cluster $c$ partitions into disjoint near-duplicate cliques $Q_1, \dots, Q_R$ such that $\langle z_i, z_j \rangle \ge \tau_{\text{dup}}$ iff $i, j$ belong to the same clique. Then $|c|_{\text{unique}} = R$ independently of clique cardinalities $|Q_r|$, and sampling within $c$ with probability $p_c(i) = w_i / |c|_{\text{unique}}$ assigns uniform probability $1/R$ to every distinct visual concept while keeping singleton rare-tail weights exact ($w_i = 1$).
+Suppose cluster $c$ partitions into disjoint near-duplicate cliques $Q_1, \dots, Q_R$ with exact multiplicities ($|c| \le 1500$) such that $\langle z_i, z_j \rangle \ge \tau_{\text{dup}}$ iff $i, j$ belong to the same clique. Then $|c|_{\text{unique}} = R$ independently of clique cardinalities $|Q_r|$, and sampling within $c$ with probability $p_c(i) = w_i / |c|_{\text{unique}}$ assigns uniform probability $1/R$ to every distinct visual concept while keeping singleton weights at $w_i = 1$.
 \end{proposition}
 \begin{proof}[Proof sketch]
-Every $i \in Q_r$ satisfies $k_{\text{dup}}(i) = |Q_r|$, hence $\sum_{i \in Q_r} w_i = |Q_r| \cdot (1/|Q_r|) = 1$. Summing over $r=1,\dots,R$ yields $|c|_{\text{unique}} = R$ and $\sum_{i \in Q_r} p_c(i) = 1/R$.
+Every $i \in Q_r$ satisfies $k_{\text{dup}}(i) = |Q_r|$, hence $\sum_{i \in Q_r} w_i = |Q_r| \cdot (1/|Q_r|) = 1$. Summing over $r=1,\dots,R$ yields $|c|_{\text{unique}} = R$ and $\sum_{i \in Q_r} p_c(i) = 1/R$. Non-transitive similarity neighborhoods, cross-cluster duplicates, and subsampled estimates ($|c| > 1500$) make Eq.~\eqref{eq:unique_size} an approximation in general.
 \end{proof}
 
-To avoid $O(N \log N)$ per-batch weighted sampling stalls, each cluster caches a Gumbel-max weighted permutation queue refreshed only once every $|c|_{\text{unique}}$ draws, reducing Tier-1 batch sampling to $O(|\mathcal{B}_t|)$ CPU array indexing.
+To avoid re-sorting on every mini-batch, each cluster caches a Gumbel-max weighted permutation queue ($O(|c|\log|c|)$ per refresh) refreshed every $\operatorname{round}(|c|_{\text{unique}})$ draws, yielding $O(|\mathcal{B}_t|)$ steady-state indexing cost between refreshes and amortized refresh cost $O\big((|c|/|c|_{\text{unique}})\log|c|\big)$ per draw.
 
 \paragraph{Amortized Geometry Recursion ($\theta_t \to \psi_t \to \mathcal{C}_t$).}
 Re-embedding all $M$ images with $\theta_t$ is prohibitively costly. TwinSieve instead trains a lightweight 2-layer MLP projector $f_{\psi_t}: \mathbb{R}^{d_0} \to \mathbb{R}^{d_\theta}$ every $K_{\text{proj}} = 12$ steps exclusively on already-loaded batches via stop-gradient cosine alignment:
@@ -164,48 +168,51 @@ Re-embedding all $M$ images with $\theta_t$ is prohibitively costly. TwinSieve i
   \mathcal{L}_{\text{align}}(\psi) = \frac{1}{|\mathcal{B}_t|} \sum_{i \in \mathcal{B}_t} \Big(1 - \cos\!\big(f_\psi(\hat{z}_i^{(0)}),\, \operatorname{sg}(h_{\theta_t}(x_i))\big)\Big).
   \label{eq:align}
 \end{equation}
-Every $T_{\text{refine}}$ steps, $f_{\psi_t}$ projects all $M$ base descriptors in one vectorized pass, globally re-centers them to prevent neural cone anisotropy, and performs \textbf{measure-preserving spherical 2-means splits} on the highest-dispersion frontier clusters---splitting parent sampling mass and visit counts proportionally to child unique sizes so refinements never induce sampling spikes.
+Every $T_{\text{refine}}$ steps, $f_{\psi_t}$ projects all $M$ base descriptors in one vectorized pass, globally mean-centers and L2-normalizes them, and performs spherical 2-means splits on the highest-dispersion frontier clusters---splitting parent sampling mass and visit counts proportionally to child cardinalities $|c_{\text{child}}|/|c_{\text{parent}}|$ (before the next policy update re-anchors the prior to $\log|c|_{\text{unique}}$).
 
 \paragraph{Teacher-Free Reducible Learning Velocity.}
-Because raw loss catastrophically mines corrupted images, TwinSieve measures out-of-sample learning progress per cluster $c$ using a lagging exponential moving average of the training model itself ($\theta_{\text{EMA}}$, updated every 4 steps via fused multi-tensor kernels \texttt{\_foreach\_mul\_}/\texttt{\_foreach\_add\_}). On sparse probe steps (every 8 iterations), TwinSieve computes the pre-update excess loss $v_t(x) = \mathcal{L}_{\theta_{\text{EMA}}}(x) - \mathcal{L}_{\theta_t}(x)$ blended with zero-extra-forward dual-timescale cluster velocity ($\bar{\ell}_t^{\text{slow}}(c) - \bar{\ell}_t^{\text{fast}}(c)$), then normalizes across active clusters with a relative noise floor:
+Because raw loss mines high-loss corrupted images, TwinSieve estimates learning progress per cluster $c$ using an internal lagging exponential moving average of the training model itself ($\theta_{\text{EMA}}$, updated every 4 steps via fused multi-tensor kernels \texttt{\_foreach\_mul\_}/\texttt{\_foreach\_add\_}; note that storing $\theta_{\text{EMA}}$ adds $1\times$ backbone parameter memory). On sparse probe steps (every 8 iterations), TwinSieve computes the pre-update excess loss $v_t(x) = \mathcal{L}_{\theta_{\text{EMA}}}(x) - \mathcal{L}_{\theta_t}(x)$ blended with zero-extra-forward dual-timescale cluster velocity ($\bar{\ell}_t^{\text{slow}}(c) - \bar{\ell}_t^{\text{fast}}(c)$), then normalizes across active clusters with a relative noise floor:
 \begin{equation}
   \tilde{v}_t(c) = \operatorname{clip}\!\left(\frac{v_t(c) - \bar{v}}{\max\!\big(\operatorname{std}(v_t),\, 0.35|\bar{v}|,\, 0.08\big)},\; -3,\; 3\right).
   \label{eq:velocity}
 \end{equation}
 
-\begin{proposition}[Noise \& Mastery Zero-Drift Equilibrium]
+\begin{proposition}[Zero-Drift Condition Under Equal Expected Loss]
 \label{prop:zero_drift}
-Evaluated immediately prior to the gradient update on $x$, let $x$ belong either to (i) a fully mastered concept ($\mathcal{L}_{\theta_{\text{EMA}}}(x) \approx \mathcal{L}_{\theta_t}(x) \approx 0$) or (ii) an unlearnable corrupted noise distribution statistically independent of clean gradients ($\mathbb{E}[\mathcal{L}_{\theta_t}(x)] = \mathbb{E}[\mathcal{L}_{\theta_{\text{EMA}}}(x)]$). Then $\mathbb{E}[v_t(x)] = 0$, placing both mastered and corrupted clusters below active learning-frontier clusters ($\mathbb{E}[v_t] > 0$). Conversely, on a clean homogeneous stream where $\operatorname{std}(v_t) \ll 0.35|\bar{v}|$, the denominator floor in Eq.~\eqref{eq:velocity} bounds standardized jitter $|\tilde{v}_t(c)| \le O(\operatorname{std}(v_t)/|\bar{v}|)$, preventing spurious weight divergence.
+Evaluated immediately prior to the gradient update on $x$, suppose $x$ belongs either to (i) a fully mastered concept ($\mathcal{L}_{\theta_{\text{EMA}}}(x) \approx \mathcal{L}_{\theta_t}(x) \approx 0$) or (ii) an unlearnable corruption distribution satisfying the equal-expectation assumption $\mathbb{E}[\mathcal{L}_{\theta_t}(x)] = \mathbb{E}[\mathcal{L}_{\theta_{\text{EMA}}}(x)]$. Then $\mathbb{E}[v_t(x)] = 0$, placing such clusters below active learning-frontier clusters ($\mathbb{E}[v_t] > 0$). Conversely, on a homogeneous stream where $\operatorname{std}(v_t) \ll 0.35|\bar{v}|$, the denominator floor in Eq.~\eqref{eq:velocity} bounds standardized jitter $|\tilde{v}_t(c)| \le O(\operatorname{std}(v_t)/|\bar{v}|)$. Note that this is a conditional equilibrium property, not an unconditional proof of universal label-noise immunity: rare or slowly learned classes can also exhibit near-zero early velocity, which must be protected by UCB and the exploration floor.
 \end{proposition}
 
 \paragraph{Uncentered Cosine-Gram Effective Rank.}
-To detect collapsed or repetitive clusters without mean-centering artifacts (Section~\ref{sec:ablations}), we compute the normalized Roy--Vetterli effective rank \cite{roy2007effective} $\hat{\rho}_t(c) \in [0, 1]$ on the \emph{uncentered} cosine Gram matrix $G_c = \hat{Z}_c \hat{Z}_c^\top$ and penalize only clusters collapsed well below the upper-quartile reference rank $r_{\text{ref}} = \max(\operatorname{Q}_{75}(\hat{\rho}_t), 0.30)$:
+To detect collapsed or repetitive clusters without mean-centering artifacts (Section~\ref{sec:ablations}), we compute the normalized Roy--Vetterli effective rank \cite{roy2007effective} $\hat{\rho}_t(c) \in [0, 1]$ on the \emph{uncentered} cosine Gram matrix $G_c = \hat{Z}_c \hat{Z}_c^\top$ (initialized per cluster and refreshed online by blending backbone and base-descriptor rank whenever $\ge 4$ members of cluster $c$ co-occur in a sampled batch) and penalize only clusters collapsed well below the upper-quartile reference rank $r_{\text{ref}} = \max(\operatorname{Q}_{75}(\hat{\rho}_t), 0.30)$:
 \begin{equation}
   p_{\text{rank}}(c) = \operatorname{clip}\!\left(\min\!\left(0,\, \frac{\hat{\rho}_t(c) - 0.55\,r_{\text{ref}}}{\max(0.25\,r_{\text{ref}}, 0.05)}\right),\; -3,\; 0\right).
   \label{eq:rank_pen}
 \end{equation}
 
 \paragraph{Asymmetric Discounted Non-Stationary Mirror Descent.}
-Standard cumulative bandit updates lock onto early-fast clusters after they saturate. Motivated by discounted non-stationary bandits \cite{garivier2011upper}, TwinSieve maintains discounted log-weights anchored to the deduplicated prior $\log |c|_{\text{unique}}$:
+Standard cumulative bandit updates can lock onto early-fast clusters after they saturate. Motivated by discounted non-stationary bandits \cite{garivier2011upper}, TwinSieve maintains heuristic discounted log-weights anchored to the deduplicated prior $\log |c|_{\text{unique}}$:
 \begin{align}
   \hat{R}_t(c) &= \tilde{v}_t(c) + \gamma\,p_{\text{rank}}(c) + \beta_{\text{ucb}}\sqrt{\frac{\ln(t+2)}{n_t(c)+1}}, \label{eq:reward}\\
   w_{t+1}(c) &= \operatorname{clip}\!\Big(\rho_{\text{mem}}\,w_t(c) + \eta\,\hat{R}_t(c) - \lambda\,d_t(c),\; -w_{\text{neg}},\; +w_{\text{pos}}\Big), \label{eq:md}\\
   \pi_{t+1}(c) &= (1-\epsilon)\,\operatorname{softmax}\!\big(\log |c|_{\text{unique}} + w_{t+1}\big)_c + \frac{\epsilon}{|\mathcal{C}_t|}, \label{eq:policy}
 \end{align}
-where $d_t(c) = \max\!\big(0, \frac{n_t(c)}{|c|_{\text{unique}}} - \operatorname{med}_j \frac{n_t(j)}{|c_j|_{\text{unique}}}\big)$ penalizes excess unique epochs, $\rho_{\text{mem}} = 0.85$ decays stale early boosts, and \textbf{asymmetric clamping} ($w_{\text{neg}} = 4.5, w_{\text{pos}} = 0.75$) enables $e^{4.5} \approx 90\times$ suppression of verified noise clusters while capping positive amplification to $e^{0.75} \approx 2.1\times$ so no single head cluster can starve tail or worst-decile classes.
+where $d_t(c) = \max\!\big(0, \frac{n_t(c)}{|c|_{\text{unique}}} - \operatorname{med}_j \frac{n_t(j)}{|c_j|_{\text{unique}}}\big)$ penalizes excess unique epochs, $\rho_{\text{mem}} = 0.85$ decays stale early boosts, and \textbf{asymmetric clamping} ($w_{\text{neg}} = 4.5, w_{\text{pos}} = 0.75$) enables $e^{4.5} \approx 90\times$ downward suppression of dead clusters while capping positive amplification to $e^{0.75} \approx 2.1\times$.
 
-\subsection{Tier 2 (Micro Sieve): Co-Evolving Scaffolded Patch Budgeting}
+\subsection{Tier 2 (Micro Sieve): Scaffolded Patch Budgeting}
 
-For each loaded image $x_i$, \texttt{Vision2DPatchAdapter} extracts 7 vectorized, gradient-free descriptors $u_{i,j}$ per $P \times P$ patch (luminance mean/std, Sobel gradient magnitude mean/std, RGB channel dispersion, and normalized 2D coordinates $(y, x) \in [-1, 1]^2$) in $<0.1$\,ms. A tiny co-evolving scorer $g_{\omega_t}(u_{i,j}, s_t)$ sums a zero-shot structural energy residual prior (preventing cold-start foreground dropping) with a zero-initialized 2-layer MLP residual conditioned on training progress $s_t \in [0, 1]$:
+For each loaded image $x_i$, \texttt{Vision2DPatchAdapter} extracts 7 vectorized, gradient-free descriptors $u_{i,j}$ per $P \times P$ patch (luminance mean/std, Sobel gradient magnitude mean/std, RGB channel dispersion, and normalized 2D coordinates $(y, x) \in [-1, 1]^2$) in $<0.1$\,ms. A lightweight scorer $g_{\omega_t}(u_{i,j}, s_t)$ combines a zero-shot structural energy residual prior ($\alpha_{\text{prior}} = 0.6$) with a zero-initialized 2-layer MLP residual conditioned on training progress $s_t \in [0, 1]$:
 \begin{equation}
   \hat{\delta}_{i,j} = \alpha_{\text{prior}} \cdot \frac{1}{2}\big(u_{i,j}^{\text{std}} + u_{i,j}^{\text{edge}}\big) + \operatorname{MLP}_{\omega_t}(u_{i,j}, s_t).
   \label{eq:micro_score}
 \end{equation}
-To select $k = \lfloor \kappa N \rfloor$ active patches, TwinSieve first draws a \textbf{stratified uniform global scaffold} of $k_{\text{scaf}} = \lfloor \alpha_{\text{scaf}}\,k \rfloor$ ($\alpha_{\text{scaf}} = 0.25$) patches spanning the 2D grid, then samples the remaining $k - k_{\text{scaf}}$ disjoint patches via Gumbel-Top-$K$ over standardized $\hat{\delta}_{i,j}$. On sparse probe steps, $\omega_t$ takes one AdamW step minimizing Smooth-$\ell_1$ loss against realized per-patch reducible surprise $\delta_{i,j} = \max(0, \ell_{\text{EMA}}(p_{i,j}) - \ell_{\theta_t}(p_{i,j}))$.
+To select $k = \operatorname{round}(\kappa N)$ active patches, TwinSieve first draws a \textbf{stratified scaffold} of $k_{\text{scaf}} = \operatorname{round}(\alpha_{\text{scaf}}\,k)$ ($\alpha_{\text{scaf}} = 0.25$) indices, then samples the remaining $k - k_{\text{scaf}}$ disjoint patches via Gumbel-Top-$K$ over standardized $\hat{\delta}_{i,j}$. Critically, full 2D positional embeddings are added \emph{before} \texttt{torch.gather} physically removes dropped tokens, so only $1 + k$ tokens pass through all Transformer encoder blocks (not masked dense attention).
 
-\begin{proposition}[Quadratic Attention Reduction \& Bounded Spatial Coverage]
+\paragraph{V1 Patch-Level Surprise Target and Update Cadence.}
+Because image classification supplies only an image-level label, both V1 ViT backbones attach a lightweight linear pixel-reconstruction head (\texttt{patch\_proj}/\texttt{patch\_recon}) trained with a small auxiliary reconstruction term ($+0.05\,\text{MSE}$ on kept patches during sparse EMA probe steps when Tier~2 is active). On EMA probe steps (every 8 iterations), per-patch reducible surprise is computed as $\delta_{i,j} = \max(0, \ell^{\text{recon}}_{\text{EMA}}(p_{i,j}) - \ell^{\text{recon}}_{\theta_t}(p_{i,j}))$, and \texttt{MicroPatchSelector.observe()} updates $\omega_t$ every \texttt{update\_every}$=4$ probe calls---i.e., once every $8 \times 4 = 32$ training steps ($\approx 18$ scorer updates across the 600-step Suite~1 run). Isolating the contribution of this learned residual and auxiliary loss against matched random patch dropping and static Sobel scoring is therefore a primary gate for V2 (Section~\ref{sec:limitations}).
+
+\begin{proposition}[Attention FLOPs Reduction \& Ideal 2D Cell Coverage]
 \label{prop:scaffold}
-For a $G \times G$ patch grid ($N = G^2$) with active keep ratio $\kappa \in (0, 1)$ and stratified scaffold fraction $\alpha_{\text{scaf}} \in (0, 1)$, pre-encoder token dropping reduces Transformer self-attention complexity across all $L$ blocks from $O(L N^2 d)$ to $O(L \kappa^2 N^2 d)$ (a $3.3\times$ attention FLOPs cut at $\kappa = 0.55$). Simultaneously, partitioning the grid into $k_{\text{scaf}}$ stratified cells guarantees every dropped patch lies within Euclidean grid distance at most $\sqrt{2 N / k_{\text{scaf}}}$ of an active scaffold token, preventing global spatial layout collapse even when foreground objects occupy a small fraction of the frame.
+For a $G \times G$ patch grid ($N = G^2$) with active keep ratio $\kappa \in (0, 1)$, physically gathering $k = \kappa N$ tokens prior to the encoder reduces Transformer self-attention complexity across all $L$ blocks from $O(L N^2 d)$ to $O(L \kappa^2 N^2 d)$ (a $3.3\times$ self-attention reduction at $\kappa = 0.55$, while FFN/linear projections scale linearly as $O(L \kappa N d^2)$, so measured wall-clock throughput gains depend on sequence length $N$ and hardware). Under an idealized 2D rectangular cell stratification of the grid into $k_{\text{scaf}}$ equal tiles, every dropped patch lies within Euclidean grid distance at most $\sqrt{2 N / k_{\text{scaf}}}$ of a scaffold token. \emph{Implementation note:} V1's \texttt{build\_scaffold\_indices} uses 1D row-major linear stratification over $[0, N)$, which spreads tokens across rows but does not form exact 2D square cells; upgrading to true 2D tile stratification is part of our V2 revision.
 \end{proposition}
 
 Algorithm~1 summarizes the complete closed-loop TwinSieve training procedure.
@@ -223,13 +230,13 @@ Algorithm~1 summarizes the complete closed-loop TwinSieve training procedure.
 \begin{enumerate}
   \setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
   \item \textbf{Input:} Visual dataset $\mathcal{D} = \{x_i\}_{i=1}^M$, base descriptors $\{z_i^{(0)}\}$, wall-clock budget $T_{\text{wall}}$, active keep ratio $\kappa$, floor $\epsilon$.
-  \item Globally standardize $\{z_i^{(0)}\}$ onto $\mathbb{S}^{d_0-1}$ (Eq.~\ref{eq:std_sphere}); initialize spherical clusters $\mathcal{C}_0$, exact unique sizes $|c|_{\text{unique}}$ (Eq.~\ref{eq:unique_size}), and $O(1)$ Gumbel queues.
+  \item Globally standardize $\{z_i^{(0)}\}$ onto $\mathbb{S}^{d_0-1}$ (Eq.~\ref{eq:std_sphere}); initialize spherical clusters $\mathcal{C}_0$, deduplicated sizes $|c|_{\text{unique}}$ (Eq.~\ref{eq:unique_size}), and cached Gumbel queues.
   \item \textbf{while} elapsed wall-clock time $< T_{\text{wall}}$ \textbf{do}
-  \item \quad \textbf{Sieve 1 (Macro, pre-I/O):} Draw batch indices $\mathcal{B}_t \sim \pi_t$ from $O(1)$ deduplicated cluster queues; load mini-batch $\{x_i\}_{i \in \mathcal{B}_t}$.
-  \item \quad \textbf{Sieve 2 (Micro, in-batch):} Extract patch features $u_{i,j}$; keep 25\% stratified spatial scaffold + 75\% Gumbel-Top-$K$ active patches via $g_{\omega_t}$ (Eq.~\ref{eq:micro_score}) to form active mask $\mathcal{M}_t$.
-  \item \quad Forward/backward $\theta_t$ on $(\mathcal{B}_t, \mathcal{M}_t)$; record per-sample losses $\ell_{\theta_t}$ (and sparse EMA probe $\ell_{\theta_{\text{EMA}}}$ every 8 steps).
+  \item \quad \textbf{Sieve 1 (Macro, pre-I/O):} Draw batch indices $\mathcal{B}_t \sim \pi_t$ from cached deduplicated cluster queues; load mini-batch $\{x_i\}_{i \in \mathcal{B}_t}$.
+  \item \quad \textbf{Sieve 2 (Micro, in-batch):} Extract patch features $u_{i,j}$; keep 25\% stratified scaffold + 75\% Gumbel-Top-$K$ active patches via $g_{\omega_t}$ (Eq.~\ref{eq:micro_score}) to form active mask $\mathcal{M}_t$.
+  \item \quad Forward/backward $\theta_t$ on $(\mathcal{B}_t, \mathcal{M}_t)$; record per-sample losses $\ell_{\theta_t}$ (and sparse EMA probe $\ell_{\theta_{\text{EMA}}}$ + aux patch MSE every 8 steps).
   \item \quad Step optimizer for $\theta_t$; update lagging $\theta_{\text{EMA}}$ every 4 steps via fused multi-tensor kernels.
-  \item \quad \textbf{Co-Evolve Selector ($\phi_t \to \phi_{t+1}$):} Update velocities $\tilde{v}_t$, Asymmetric Discounted Mirror Descent $\pi_{t+1}$ (Eqs.~\ref{eq:reward}--\ref{eq:policy}), projector $\psi_t$ (every 12 steps), micro scorer $\omega_t$ (on probes), and measure-preserving splits (every $T_{\text{refine}}$ steps).
+  \item \quad \textbf{Co-Evolve Selector ($\phi_t \to \phi_{t+1}$):} Update velocities $\tilde{v}_t$, Asymmetric Discounted Mirror Descent $\pi_{t+1}$ (Eqs.~\ref{eq:reward}--\ref{eq:policy}), projector $\psi_t$ (every 12 steps), micro scorer $\omega_t$ (every 32 steps), and spherical 2-means splits (every $T_{\text{refine}}$ steps).
   \item \textbf{end while}
   \item \textbf{Return:} Trained vision model $\theta_T$ and automated cluster-level Data Waste Audit via \texttt{export\_audit\_report()}.
 \end{enumerate}
@@ -243,17 +250,27 @@ Algorithm~1 summarizes the complete closed-loop TwinSieve training procedure.
 \section{Experimental Setup}
 \label{sec:setup}
 
-\paragraph{Hardware and Strict End-to-End Wall-Clock Protocol.}
-All experiments run on a single \textbf{NVIDIA Tesla T4 GPU (16\,GB VRAM)} via reproducible Kaggle GPU sessions with a fixed random seed (\texttt{seed=42}). Crucially, every method receives the \textbf{exact same wall-clock budget in seconds}, and 100\% of TwinSieve's base indexing, spherical $k$-means setup, projector updates, Sobel patch extraction, and Mirror Descent updates are deducted directly from its training budget. To prevent asynchronous CUDA dispatch from leaking backbone time into selector telemetry, scalar per-sample losses are synchronized to CPU inside the backbone timing window so reported \texttt{Overhead \%} reflects exact selector wall-clock cost.
+\paragraph{Hardware and Wall-Clock Accounting Protocol.}
+All V1 experiments run on a single \textbf{NVIDIA Tesla T4 GPU (16\,GB VRAM)} via reproducible Kaggle GPU sessions with a single fixed seed (\texttt{seed=42}). Every method runs under an identical training wall-clock budget in seconds ($120\text{s}$ for Suite~1; $90\text{s}$ for Suites~2--3), with evaluation pauses excluded from the training clock. We disclose three exact accounting details verified by code audit:
+\begin{itemize}
+  \item \textbf{Indexing and Setup Costs:} In Suite~1 (\texttt{phase3\_vfm\_adapt.py}), full base-descriptor extraction plus spherical clustering (\texttt{setup\_sec} $= 0.99\text{s}$ for TwinSieve, $0.75\text{s}$ for Static SemDeDup) is deducted inside the 120s budget. In Suites~2 and~3 (\texttt{phase1\_stress\_test.py}), spherical clustering (\texttt{setup\_sec} $= 0.34$--$0.66\text{s}$) is deducted inside 90s, whereas the shared one-time base descriptor extraction (\texttt{index\_sec} $= 5.84\text{s}$ on Stress, $1.29\text{s}$ on Clean) was precomputed once prior to the per-method loop.
+  \item \textbf{EMA Probe Attribution and Memory:} Lagging EMA forward passes (every 8 steps) and fused parameter updates (every 4 steps) \emph{are} included in the 120s/90s wall-clock budgets, but were recorded inside the \texttt{"backbone"} profiler bucket rather than \texttt{"selector"}; consequently, reported \texttt{Overhead \%} reflects only \texttt{macro\_sample} $+$ \texttt{micro\_select} $+$ \texttt{observe}, excluding EMA probe latency and the $1\times$ extra backbone parameter memory of \texttt{copy.deepcopy(model)}.
+  \item \textbf{Synchronization and Splits:} Suites~2 and~3 call \texttt{torch.cuda.synchronize()} prior to final evaluation; Suite~1 omits explicit CUDA synchronization at intermediate evaluation pauses. All suites evaluate directly on CIFAR-100's official test split (a class-balanced 2,000-image slice for Suite~1; all 10,000 test images for Suites~2--3) rather than a separate held-out validation split.
+\end{itemize}
 
-\paragraph{Three Real-World Vision Evaluation Suites.}
+\paragraph{Three CIFAR-100-Derived Evaluation Configurations.}
+All three V1 suites share the \textbf{CIFAR-100} \cite{krizhevsky2009cifar} dataset (not three independent datasets) under controlled synthetic corruptions:
 \begin{enumerate}
-  \item \textbf{Suite 1 --- Pretrained 224$\times$224 Vision Foundation Model Post-Training (\texttt{ViT-B/16}, 86M):} Adapting an ImageNet-pretrained 86M-parameter \texttt{ViT-B/16} \cite{dosovitskiy2021vit} ($14\times 14 = 196$ patches, unfreezing the last 4 Transformer blocks + LayerNorm + classification head, FP16 AMP, batch size 64, Cosine LR, 120s T4 budget) on CIFAR-100 \cite{krizhevsky2009cifar} images bilinearly upscaled on-GPU to 224$\times$224 with realistic upload corruption: 10$\times$ exponential long-tail class subsampling, $+30\%$ Gaussian-jitter near-duplicates ($\sigma = 0.015$), and $+25\%$ uniform random-pixel corrupted images with random labels (final training pool: $M = 30,425$, 16.3\% noise, 19.4\% duplicates). TwinSieve Tier~2 retains $\kappa = 0.55$ (108 of 196 patches: 27 scaffold + 81 surprise). We evaluate \textbf{Top-1}, \textbf{Tail-Class Accuracy} (bottom 25\% classes), and \textbf{Worst-Decile Class Accuracy} (bottom 10\% classes) at 40s, 80s, and 120s on a class-balanced 2,000-image CIFAR-100 test slice (20 images per class).
-  \item \textbf{Suite 2 --- Real CIFAR-100 Stress (From Scratch):} Training a 4-layer Patch-ViT ($32\times 32$, patch size 4, 64 tokens, dropout 0.1, Cosine LR, GPU \texttt{RandomCrop(32, pad=4)} + horizontal flip, 90s T4 budget) on the identically corrupted CIFAR-100 stress pool ($M = 30,425$ images: 10$\times$ long-tail skew, 16.1\% corrupted noise, 19.4\% near-duplicates; $\kappa = 0.72$), evaluated on all 10,000 clean CIFAR-100 test images.
-  \item \textbf{Suite 3 --- 100\% Clean Balanced CIFAR-100 (Zero-Regression Check):} Identical 90s T4 setup on full clean CIFAR-100 ($M = 50,000$, 0\% noise, 0\% duplicates, balanced classes, 10,000 clean test images) to verify Clean-Data Equilibrium when no curation is needed.
+  \item \textbf{Suite 1 --- Pretrained 224$\times$224 \texttt{ViT-B/16} (86M) Adaptation on Upscaled CIFAR-100 Stress:} ImageNet-pretrained \texttt{ViT-B/16} \cite{dosovitskiy2021vit} ($14\times 14 = 196$ patches, unfreezing the last 4 Transformer blocks + LayerNorm + head, FP16 AMP, batch size 64, Cosine LR, 120s T4 budget) on CIFAR-100 images bilinearly upscaled on-GPU to 224$\times$224 with synthetic corruptions: 10$\times$ exponential long-tail class subsampling, $+30\%$ Gaussian-jitter near-duplicates ($\sigma = 0.015$, drawn from the first 200 images of Class~0), and $+25\%$ uniform random-pixel images with random labels ($M = 30,425$; 16.3\% noise, 19.4\% duplicates). TwinSieve Tier~2 retains $\kappa = 0.55$ (108/196 patches: 27 scaffold + 81 surprise). We evaluate Top-1, Tail-Class Accuracy (bottom 25\% classes), and Worst-Decile Accuracy (bottom 10\% classes) at 40s, 80s, and 120s on a balanced 2,000-image test slice (20/class).
+  \item \textbf{Suite 2 --- From-Scratch CIFAR-100 Synthetic Stress:} A 4-layer Patch-ViT ($32\times 32$, patch size 4, 64 tokens, dropout 0.1, Cosine LR, GPU \texttt{RandomCrop(32, pad=4)} + horizontal flip, 90s T4 budget) on CIFAR-100 with identical 10$\times$ skew, $+30\%$ Class-0 Gaussian-jitter duplicates, and $+25\%$ Gaussian random-pixel noise ($\sigma = 1.3$; $M = 30,425$, 16.1\% noise, 19.4\% duplicates; $\kappa = 0.72$), evaluated on all 10,000 CIFAR-100 test images. \emph{Corruption separability note:} Direct step-0 inspection on \texttt{seed=42} confirms that 100.0\% (4,907/4,907) of random-pixel noise images fall into a single 98.9\%-pure pixel-descriptor cluster before training begins; organic human label noise (e.g., CIFAR-100N) does not separate in pixel space and remains to be tested in V2.
+  \item \textbf{Suite 3 --- 100\% Clean Balanced CIFAR-100 Control:} Identical 90s T4 setup on full clean CIFAR-100 ($M = 50,000$, 0\% noise, 0\% duplicates, balanced classes, 10,000 test images).
 \end{enumerate}
 
-\paragraph{Baselines.} We benchmark head-to-head against four standard baselines under identical optimizers, augmentations, and wall-clock budgets: (i)~\textbf{Uniform Random}, (ii)~\textbf{Raw-Loss Online Mining}, (iii)~\textbf{InfoBatch} \cite{qin2024infobatch} (ICLR 2024, prune ratio 0.5 with unbiased gradient rescaling), and (iv)~\textbf{Static SemDeDup} \cite{abbas2023semdedup} (0th-order offline deduplication, keep fraction 0.65).
+\paragraph{Baselines and Known V1 Implementation Deviations.} We compare against four baselines under matched optimizers, augmentations, and budgets: (i)~\textbf{Uniform Random}, (ii)~\textbf{Raw-Loss Online Mining}, (iii)~\textbf{InfoBatch} \cite{qin2024infobatch} (ICLR 2024, prune ratio 0.5 with unbiased gradient rescaling), and (iv)~\textbf{Static SemDeDup} \cite{abbas2023semdedup} (keep fraction 0.65). Two baseline deviations verified in our V1 audit must be noted explicitly:
+\begin{itemize}
+  \item \textbf{InfoBatch Epoch Horizon on Suite~1:} Because \texttt{InfoBatchSelector} refreshes its pruned pool after completing a full epoch ($30,425 / 64 = 476$ steps) and Suite~1 ran only 386 steps in 120s, InfoBatch did not trigger pruning on Suite~1 (effectively matching Uniform Random). In Suites~2 and~3 ($\approx 3,030$ steps, $\sim$12--13 epochs), InfoBatch pruned normally every epoch.
+  \item \textbf{Static SemDeDup Approximation:} V1's \texttt{StaticSemDeDupSelector} operates on unstandardized base descriptors and keeps the 65\% of points in each cluster with lowest cosine similarity to the cluster centroid rather than performing pairwise cosine clique pruning, reducing duplicates only modestly ($19.4\% \to 16.9\%$) while discarding 35\% of clean clusters.
+\end{itemize}
 
 % ============================================================================
 \section{Experimental Results and Analysis}
@@ -262,46 +279,47 @@ All experiments run on a single \textbf{NVIDIA Tesla T4 GPU (16\,GB VRAM)} via r
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{fig2_pareto_suites.png}
-  \caption{\textbf{Strict end-to-end wall-clock Pareto curves on an NVIDIA Tesla T4 GPU.} Every timestamp includes 100\% of indexing, clustering, and selector time. \textbf{(a)} On 224$\times$224 86M \texttt{ViT-B/16}, \textbf{TwinSieve-Full} matches 120s baseline accuracy in \textbf{80.1s ($\sim$1.5$\times$ speedup)} and finishes +2.1 pts higher in Top-1. \textbf{(b)} On Real CIFAR-100 Stress, TwinSieve-Full (\textbf{\#1}) beats 90s of every baseline in \textbf{$\sim$51s ($\sim$1.8$\times$ speedup)}, while Tier~1 alone (TwinSieve-Macro, \textbf{\#2}) also dominates all baselines. \textbf{(c)} On 100\% clean balanced CIFAR-100, InfoBatch and Static SemDeDup dip below Uniform while TwinSieve-Full finishes \textbf{\#1 overall (+1.17 pts)}, confirming zero regression.}
+  \caption{\textbf{Preliminary single-seed (\texttt{seed=42}) NVIDIA Tesla T4 wall-clock curves across three CIFAR-100-derived configurations.} \textbf{(a)} On 224$\times$224 86M \texttt{ViT-B/16} (setup 0.99s + EMA probes included in 120s), \textbf{TwinSieve-Full} reaches 76.40\% Top-1 at 80.1s ($-0.30$ pts below Uniform's 120s 76.70\%; linearly interpolated crossing $\sim$85.1s / $\sim$1.41$\times$) and finishes +2.10 pts higher at 120s ($^*$InfoBatch did not finish epoch~1 in 386 steps; $^{\dagger}$centroid-distance SemDeDup approximation). \textbf{(b)} On from-scratch CIFAR-100 synthetic stress (excluding 5.84s pre-loop base indexing), TwinSieve-Full crosses 27.24\% at $\sim$52.3s interpolated ($\sim$58.1s with indexing; first observed checkpoint 67.5s). \textbf{(c)} On clean balanced CIFAR-100, TwinSieve-Full finishes +1.17 pts Top-1 ($-0.16$ pts Tail) while Tier~1 alone dips $-1.38$ pts.}
   \label{fig:pareto}
 \end{figure}
 
-\subsection{Pretrained \texorpdfstring{224$\times$224}{224x224} Vision Foundation Model Post-Training (ViT-B/16, 86M)}
+\subsection{Pretrained \texorpdfstring{224$\times$224}{224x224} \texttt{ViT-B/16} Adaptation on Upscaled CIFAR-100 Stress}
 
-Table~\ref{tab:vfm} and Figures~\ref{fig:pareto}a and \ref{fig:diagnostics}b present our flagship Vision Foundation Model post-training benchmark. Under an identical 120s T4 budget, \textbf{TwinSieve-Full} strictly dominates every baseline across every checkpoint and group-robustness metric:
+Table~\ref{tab:vfm} and Figures~\ref{fig:pareto}a and \ref{fig:diagnostics}b present our 224$\times$224 \texttt{ViT-B/16} adaptation pilot (120s T4 budget, \texttt{seed=42}). Under this synthetic stress configuration, \textbf{TwinSieve-Full} improves accuracy, tail recall, and update throughput over the tested baselines:
 \begin{itemize}
-  \item \textbf{$\sim$1.5$\times$ Faster Wall-Clock Convergence:} At \textbf{80.1s} (398 steps), TwinSieve-Full already attains 76.40\% Top-1, 67.20\% Tail Accuracy, and 50.0\% Worst-Decile Accuracy---matching what Uniform, InfoBatch, and Static SemDeDup require the full \textbf{120.0s} to reach.
-  \item \textbf{Substantial Worst-Group Safety Gains:} By 120s, TwinSieve reaches \textbf{78.80\% Top-1 (+2.10 pts)}, \textbf{71.20\% Tail Accuracy (+4.20 pts)}, and \textbf{55.0\% Worst-Decile Accuracy (+5.0 pts)} over Uniform and InfoBatch (+5.5 pts over Static SemDeDup), protecting rare and hardest classes against long-tail starvation.
-  \item \textbf{True Wall-Clock Efficiency at Production Scale:} Dropping 45\% of redundant background patches prior to all 12 ViT-B/16 blocks enables \textbf{600 real gradient updates vs.\ 385 for Uniform (+56\%)} while Tier~1 cuts corrupted noise \textbf{18$\times$} (16.3\% $\to$ 0.91\%) and near-duplicates \textbf{8.1$\times$} (19.4\% $\to$ 2.4\%) at only \textbf{0.99s} setup and \textbf{4.17\%} total selector overhead.
+  \item \textbf{Faster Wall-Clock Progression:} At \textbf{80.1s} (398 steps), TwinSieve-Full attains 76.40\% Top-1 ($-0.30$ pts below Uniform's 120s 76.70\%), while already matching Uniform's 120s Tail Accuracy (67.20\% vs.\ 67.00\%) and Worst-Decile Accuracy (50.0\%). Linear interpolation between the 80.1s and 120s checkpoints places the 76.70\% Top-1 crossing at $\sim$85.1s ($\sim$1.41$\times$ speedup; exact observed crossing at 120s due to coarse 40s evaluation cadence).
+  \item \textbf{Tail and Worst-Decile Gains:} By 120s, TwinSieve-Full reaches \textbf{78.80\% Top-1 (+2.10 pts)}, \textbf{71.20\% Tail Accuracy (+4.20 pts)}, and \textbf{55.0\% Worst-Decile Accuracy (+5.0 pts)} over Uniform (and +5.5 pts Worst-Decile over V1 Static SemDeDup).
+  \item \textbf{Throughput and Overhead Breakdown:} Physically dropping 45\% of tokens prior to all 12 ViT-B/16 blocks yields \textbf{600 gradient updates vs.\ 385 for Uniform (+56\%)} while Tier~1 reduces synthetic-noise exposure \textbf{18$\times$} (16.3\% $\to$ 0.91\%) and Class-0 duplicates \textbf{8.1$\times$} (19.4\% $\to$ 2.4\%) at 0.99s setup and 4.17\% measured selector-step overhead (excluding EMA probe passes, which are inside the 120s total clock). Because Suite~1 does not yet isolate random patch dropping, static Sobel scoring, or removing the $+0.05$ auxiliary patch-MSE loss, decomposing Tier~2's gain is our first V2 ablation gate.
 \end{itemize}
 
 \begin{table}[t]
-  \caption{\textbf{Suite 1: Pretrained 224$\times$224 \texttt{ViT-B/16} (86M params, 196 tokens)} adapted for 120s on NVIDIA Tesla T4 FP16 under noisy, duplicated, 10$\times$ long-tail uploads. All indexing, setup, and selector costs are charged inside the 120s clock.}
+  \caption{\textbf{Suite 1: Pretrained 224$\times$224 \texttt{ViT-B/16} (86M params, 196 tokens)} adapted for 120s on NVIDIA Tesla T4 FP16 (\texttt{seed=42}) on upscaled CIFAR-100 under synthetic noise, Class-0 duplicates, and 10$\times$ skew. Setup (0.99s) and EMA probes are inside 120s; \texttt{Sel.\ Ovh.} measures selector steps only. $^*$InfoBatch did not complete epoch~1 (386 $<$ 476 steps). $^{\dagger}$Centroid-distance SemDeDup approximation (Section~\ref{sec:setup}).}
   \label{tab:vfm}
   \centering
   \footnotesize
-  \setlength{\tabcolsep}{4.0pt}
+  \setlength{\tabcolsep}{3.5pt}
+  \resizebox{\linewidth}{!}{%
   \begin{tabular}{lccccccccc}
     \toprule
-    \textbf{Method} & \textbf{40s Top-1} & \textbf{80s Top-1} & \textbf{120s Top-1} & \textbf{Tail Acc} & \textbf{Worst-10\%} & \textbf{Steps} & \textbf{Noise \%} & \textbf{Dup \%} & \textbf{Overhead} \\
+    \textbf{Method} & \textbf{40s Top-1} & \textbf{80s Top-1} & \textbf{120s Top-1} & \textbf{Tail Acc} & \textbf{Worst-10\%} & \textbf{Steps} & \textbf{Noise \%} & \textbf{Dup \%} & \textbf{Sel.\ Ovh.} \\
     \midrule
     Uniform Random & 65.20\% & 73.15\% & 76.70\% & 67.00\% & 50.0\% & 385 & 16.3\% & 19.4\% & 0.00\% \\
-    InfoBatch \cite{qin2024infobatch} & 65.20\% & 73.40\% & 76.70\% & 67.00\% & 50.0\% & 386 & 16.3\% & 19.4\% & 0.00\% \\
-    Static SemDeDup \cite{abbas2023semdedup} & 69.00\% & 73.60\% & 76.65\% & 67.20\% & 49.5\% & 384 & 15.8\% & 16.9\% & 0.00\% \\
+    InfoBatch$^*$ \cite{qin2024infobatch} & 65.20\% & 73.40\% & 76.70\% & 67.00\% & 50.0\% & 386 & 16.3\% & 19.4\% & 0.00\% \\
+    Static SemDeDup$^{\dagger}$ \cite{abbas2023semdedup} & 69.00\% & 73.60\% & 76.65\% & 67.20\% & 49.5\% & 384 & 15.8\% & 16.9\% & 0.00\% \\
     \rowcolor{emeraldbg}
     \textbf{TwinSieve-Full (Ours)} & \textbf{70.00\%} & \textbf{76.40\%} & \textbf{78.80\%} & \textbf{71.20\%} & \textbf{55.0\%} & \textbf{600 (+56\%)} & \textbf{0.91\%} & \textbf{2.4\%} & \textbf{4.17\%} \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 \end{table}
 
-\subsection{From-Scratch Real CIFAR-100 Stress and 100\% Clean Zero-Regression Proof}
+\subsection{From-Scratch CIFAR-100 Synthetic Stress and Clean Balanced Control}
 
-Table~\ref{tab:cifar} and Figures~\ref{fig:pareto}b--c and \ref{fig:diagnostics}a evaluate both heavily corrupted and completely clean vision streams from random initialization. On \textbf{CIFAR-100 Stress}, Raw-Loss Mining catastrophically mines corrupted images (49.6\% noise exposure, collapsing to 20.77\% Top-1), and InfoBatch amplifies noise from 16.1\% to 21.2\% while harming tail accuracy (9.20\% vs.\ 9.44\% Uniform). By contrast, \textbf{TwinSieve-Macro (Tier~1 alone)} cuts noise \textbf{22$\times$} (0.73\%) and duplicates \textbf{8.7$\times$} (2.2\%), outperforming every baseline (+2.18 pts Top-1, +3.56 pts Tail over Uniform at 5.44\% overhead). Enabling Tier~2 (\textbf{TwinSieve-Full}) expands throughput to \textbf{4,005 steps (+28\%)}, achieving \textbf{30.87\% Top-1 (+3.92 pts)}, \textbf{13.76\% Tail (+4.32 pts)}, and \textbf{32$\times$ noise suppression (0.50\%)}, matching all baselines' 90s final accuracy in \textbf{$\sim$51s ($\sim$1.8$\times$ wall-clock speedup)}.
+Table~\ref{tab:cifar} and Figures~\ref{fig:pareto}b--c and \ref{fig:diagnostics}a evaluate both synthetically corrupted and clean CIFAR-100 training from random initialization (90s training loop, \texttt{seed=42}). On \textbf{CIFAR-100 Stress}, Raw-Loss Mining heavily samples random-pixel noise (49.6\% noise exposure, collapsing to 20.77\% Top-1), and multi-epoch InfoBatch amplifies noise from 16.1\% to 21.2\% (9.20\% Tail vs.\ 9.44\% Uniform). By contrast, \textbf{TwinSieve-Macro (Tier~1 alone)} cuts synthetic noise \textbf{22$\times$} (0.73\%) and duplicates \textbf{8.7$\times$} (2.2\%), improving over Uniform (+2.18 pts Top-1, +3.56 pts Tail at 5.44\% selector-step overhead). Enabling Tier~2 (\textbf{TwinSieve-Full}) raises throughput to \textbf{4,005 steps (+28\%)}, reaching \textbf{30.87\% Top-1 (+3.92 pts)}, \textbf{13.76\% Tail (+4.32 pts)}, and \textbf{32$\times$ synthetic-noise suppression (0.50\%)}; linearly interpolated crossing of InfoBatch's 90s Top-1 (27.24\%) occurs at $\sim$52.3s of loop time ($\sim$58.1s / $\sim$1.55$\times$ if the shared 5.84s pre-loop indexing time is added; first observed checkpoint $\ge 27.24\%$ is 67.5s).
 
-Critically, on \textbf{100\% Clean Balanced CIFAR-100} (0\% noise, 0\% duplicates), Static SemDeDup ($-1.93$ pts) and InfoBatch ($-0.62$ pts) both regress beneath Uniform, whereas \textbf{TwinSieve-Full finishes \#1 overall at 37.09\% (+1.17 pts over Uniform)} with 3,955 real updates (+31\%) and matching tail accuracy (38.44\%), empirically confirming Proposition~\ref{prop:zero_drift}'s Clean-Data Equilibrium guarantee.
+On \textbf{100\% Clean Balanced CIFAR-100} (0\% noise, 0\% duplicates), \textbf{TwinSieve-Full} achieves the highest Top-1 accuracy at \textbf{37.09\% (+1.17 pts over Uniform)} via 3,955 updates (+31%), though Tail Accuracy dips slightly ($38.44\%$ vs.\ $38.60\%$, $-0.16$ pts). Crucially, \textbf{TwinSieve-Macro (Tier~1 alone)} trails Uniform on clean data ($34.54\%$ vs.\ $35.92\%$ Top-1, $-1.38$ pts; Tail $35.80\%$ vs.\ $38.60\%$) due to fewer updates (2,791 vs.\ 3,013) from selector and EMA probe overhead---showing that Tier~2's throughput gain, not Tier~1 alone, offsets clean-data overhead in V1.
 
 \begin{table}[t]
-  \caption{\textbf{Suites 2 \& 3: Real CIFAR-100 from-scratch benchmarks} on NVIDIA Tesla T4 (90s strict wall-clock budget). TwinSieve sweeps both heavily corrupted stress streams and 100\% clean balanced streams (zero-regression check).}
+  \caption{\textbf{Suites 2 \& 3: From-scratch CIFAR-100 benchmarks} on NVIDIA Tesla T4 (90s training-loop budget, \texttt{seed=42}; shared pre-loop descriptor extraction took 5.84s on Stress and 1.29s on Clean). TwinSieve-Full leads in Top-1 on both configurations, while Macro-only dips on clean data and Full shows a $-0.16$ pt clean tail difference.}
   \label{tab:cifar}
   \centering
   \small
@@ -314,7 +332,7 @@ Critically, on \textbf{100\% Clean Balanced CIFAR-100} (0\% noise, 0\% duplicate
     Uniform Random & 26.95\% & 9.44\% & 3,120 & 16.1\% & 19.4\% & 35.92\% & \textbf{38.60\%} & 3,013 \\
     Raw-Loss Mining & 20.77\% & 10.44\% & 2,945 & 49.6\% & 2.8\% & 24.19\% & 24.16\% & 2,878 \\
     InfoBatch \cite{qin2024infobatch} & 27.24\% & 9.20\% & 3,029 & 21.2\% & 13.5\% & 35.30\% & 36.80\% & 3,033 \\
-    Static SemDeDup \cite{abbas2023semdedup} & 27.08\% & 11.56\% & 3,023 & 16.1\% & 17.1\% & 33.99\% & 35.48\% & 3,021 \\
+    Static SemDeDup$^{\dagger}$ \cite{abbas2023semdedup} & 27.08\% & 11.56\% & 3,023 & 16.1\% & 17.1\% & 33.99\% & 35.48\% & 3,021 \\
     \textbf{TwinSieve-Macro (Tier 1)} & \textbf{29.13\%} & \textbf{13.00\%} & 2,812 & \textbf{0.73\%} & \textbf{2.2\%} & 34.54\% & 35.80\% & 2,791 \\
     \rowcolor{emeraldbg}
     \textbf{TwinSieve-Full (Tier 1 + 2)} & \textbf{30.87\%} & \textbf{13.76\%} & \textbf{4,005} & \textbf{0.50\%} & \textbf{2.2\%} & \textbf{37.09\%} & 38.44\% & \textbf{3,955} \\
@@ -325,13 +343,13 @@ Critically, on \textbf{100\% Clean Balanced CIFAR-100} (0\% noise, 0\% duplicate
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{fig3_diagnostics_robustness.png}
-  \caption{\textbf{Diagnostic data-waste rejection and group-robustness progression.} \textbf{(a)} On CIFAR-100 Stress, Raw-Loss (49.6\%) and InfoBatch (21.2\%) amplify corrupted uploads, whereas TwinSieve-Full cuts noise \textbf{32$\times$ (0.50\%)} and near-duplicates \textbf{8.9$\times$ (2.2\%)}. \textbf{(b)} On 86M \texttt{ViT-B/16}, TwinSieve-Full sustains a decisive lead across both bottom-25\% Tail Classes (\textbf{+4.2 pts}) and Worst-Decile Classes (\textbf{+5.0 pts}) throughout training.}
+  \caption{\textbf{Synthetic data-waste rejection and class-group recall progression.} \textbf{(a)} On CIFAR-100 Stress, Raw-Loss (49.6\%) and multi-epoch InfoBatch (21.2\%) amplify random-pixel noise, whereas TwinSieve-Full reduces synthetic noise exposure \textbf{32$\times$ (0.50\%)} and Class-0 near-duplicates \textbf{8.9$\times$ (2.2\%)}. \textbf{(b)} On 86M \texttt{ViT-B/16} (120s T4), TwinSieve-Full leads across bottom-25\% Tail Classes (\textbf{+4.2 pts}) and Worst-Decile Classes (\textbf{+5.0 pts}).}
   \label{fig:diagnostics}
 \end{figure}
 
 \subsection{Qualitative Analysis of Tier-2 Scaffolded Patch Selection}
 
-Figure~\ref{fig:qualitative} visualizes live outputs of our actual \texttt{Vision2DPatchAdapter} and \texttt{MicroPatchSelector} ($\kappa = 0.55$, 108/196 tokens) on real 224$\times$224 CIFAR-100 test images. Without any pretrained attention teacher, Tier~2's structural energy map concentrates active surprise tokens (amber) tightly around object contours and discriminative foreground textures (dolphin body, butterfly wings, rocket fuselage, sunflower petals) while dropping 45\% of flat background water and sky patches (dimmed). Crucially, the 25\% stratified spatial scaffold (cyan) maintains sparse geometric coverage across every quadrant of the frame, validating Proposition~\ref{prop:scaffold}.
+Figure~\ref{fig:qualitative} visualizes live outputs of our actual \texttt{Vision2DPatchAdapter} and \texttt{MicroPatchSelector} ($\kappa = 0.55$, 108/196 tokens) on real 224$\times$224 CIFAR-100 test images (using the step-0 structural prior with zero-initialized MLP residual). Without any pretrained attention teacher, Tier~2's structural energy map concentrates active surprise tokens (amber) around object contours and foreground textures (dolphin body, butterfly wings, rocket fuselage, sunflower petals) while dropping 45\% of flat background water and sky patches (dimmed). The 25\% stratified scaffold (cyan) maintains sparse layout coverage across the frame (implemented via 1D row-major stratification in V1; see Proposition~\ref{prop:scaffold}).
 
 \begin{figure}[t]
   \centering
@@ -348,45 +366,48 @@ Table~\ref{tab:ablations} summarizes the controlled apples-to-apples ablations a
   \item \textbf{Mean-Centered vs.\ Uncentered Cosine-Gram Rank:} Subtracting the cluster mean from a near-duplicate block ($u + 10^{-4}\varepsilon_i$) cancels the shared direction $u$ and rescales isotropic noise into a full-rank sphere ($\hat{\rho} = 0.88$), blinding duplicate detection. Computing Roy--Vetterli entropy on the \emph{uncentered} Gram matrix $\hat{Z}_c\hat{Z}_c^\top$ properly collapses duplicates to $\hat{\rho} < 0.15$ while preserving $\hat{\rho} > 0.70$ on diverse semantic clusters.
   \item \textbf{Global Hypersphere Standardization \& Asymmetric Discounted MD (Clean \& Stress CIFAR-100):} Prior to adding global descriptor standardization (Eq.~\ref{eq:std_sphere}), relative noise-floor velocity normalization (Eq.~\ref{eq:velocity}), and asymmetric discounted log-weight bounds (Eq.~\ref{eq:md}), raw non-negative Sobel/std features compressed all 24 clean CIFAR-100 clusters into $\hat{\rho} \in [0.20, 0.34]$, triggering severe false duplicate penalties and collapsing 90s T4 \texttt{TwinSieve-Full} to 26.57\% on Clean CIFAR-100 and 20.12\% (5.66\% noise) on Stress CIFAR-100. Adding these exact fixes raised clean cluster ranks to $[0.50, 0.74]$ with zero false collisions, boosting \texttt{TwinSieve-Full} by \textbf{+10.52 pts} on Clean CIFAR-100 ($26.57\% \to \mathbf{37.09\%}$) and \textbf{+10.75 pts} on Stress CIFAR-100 ($20.12\% \to \mathbf{30.87\%}$, cutting noise $11\times$ further from $5.66\% \to 0.50\%$).
   \item \textbf{Coupled Two-Tier Synergy (Tier~1 vs.\ Tier~1+2):} On CIFAR-100 Stress (90s T4), Tier~1 alone cleans the batch stream ($22\times$ noise cut, $+2.18$ pts Top-1 over Uniform), while adding Tier~2 boosts throughput by $+42\%$ over Tier~1 alone ($2,812 \to 4,005$ steps) and widens the accuracy lead to $+3.92$ pts Top-1 and $+4.32$ pts Tail.
-  \item \textbf{Token-Resolution Scaling of Tier~2:} On tiny $32\times 32$ masked autoencoders \cite{he2022mae} where 75\% random masking already shrinks encoder length to 16 tokens, per-step Sobel extraction outweighs dropping 3 extra tokens (14.19\% vs.\ 14.67\% k-NN at 90s). On $32\times 32$ supervised ViTs (64 tokens), Tier~2 nets $+28$--$31\%$ step speedup despite 17.5\% relative extraction cost. At realistic foundation-model resolution ($224\times 224$ \texttt{ViT-B/16}, 196 tokens), quadratic attention dominates and total selector overhead amortizes to just \textbf{4.17\%} while delivering \textbf{+56\%} more gradient steps.
+  \item \textbf{Token-Resolution Scaling of Tier~2:} On tiny $32\times 32$ masked autoencoders \cite{he2022mae} where 75\% random masking already shrinks encoder length to 16 tokens, per-step Sobel extraction outweighs dropping 3 extra tokens (14.19\% vs.\ 14.67\% k-NN at 90s). On $32\times 32$ supervised ViTs (64 tokens), Tier~2 nets $+28$--$31\%$ step speedup despite 17.5\% relative selector-step cost. At $224\times 224$ (\texttt{ViT-B/16}, 196 tokens), attention and FFN token savings dominate and measured selector-step overhead amortizes to \textbf{4.17\%} (excluding EMA probe passes) while delivering \textbf{+56\%} more gradient steps.
 \end{enumerate}
 
 \begin{table}[t]
-  \caption{\textbf{Apples-to-apples quantitative ablations and resolution scaling.} Every comparison contrasts variants evaluated on the identical dataset, hardware, and wall-clock budget.}
+  \caption{\textbf{V1 diagnostic comparisons and resolution scaling} (single-seed T4 runs; note that the global-standardization, noise-floor, and asymmetric-MD fixes were evaluated as a bundled revision and will be individually ablated in V2).}
   \label{tab:ablations}
   \centering
   \footnotesize
   \setlength{\tabcolsep}{3.5pt}
+  \resizebox{\linewidth}{!}{%
   \begin{tabular}{@{}llll@{}}
     \toprule
-    \textbf{Ablation Dimension} & \textbf{Variant Compared} & \textbf{Measured Effect} & \textbf{Diagnosis} \\
+    \textbf{Diagnostic Dimension} & \textbf{Variant Compared} & \textbf{Measured Effect} & \textbf{Diagnosis} \\
     \midrule
     Gram Matrix Centering & Mean-centered $\to$ \textbf{Uncentered} & Dup $\hat{\rho}$: $0.88 \to \mathbf{<0.15}$ & Prevents jitter-sphere illusion \\
-    Global Std.\ + Asym.\ MD & Uncalibrated V1 $\to$ \textbf{Full V3} & Clean C100: $26.57\% \to \mathbf{37.09\%}$ & Eliminates anisotropy (+10.5 pts) \\
-    Global Std.\ + Asym.\ MD & Uncalibrated V1 $\to$ \textbf{Full V3} & Stress C100: $20.12\% \to \mathbf{30.87\%}$ & Noise $5.66\% \to \mathbf{0.50\%}$ (+10.8 pts) \\
+    Bundled Calib.\ Fixes & Uncalibrated $\to$ \textbf{Calibrated v1} & Clean C100: $26.57\% \to \mathbf{37.09\%}$ & Eliminates anisotropy (+10.5 pts) \\
+    Bundled Calib.\ Fixes & Uncalibrated $\to$ \textbf{Calibrated v1} & Stress C100: $20.12\% \to \mathbf{30.87\%}$ & Synth.\ noise $5.66\% \to \mathbf{0.50\%}$ (+10.8 pts) \\
     Two-Tier Decomposition & Tier~1 only $\to$ \textbf{Tier~1 + Tier~2} & Stress C100: $29.13\% \to \mathbf{30.87\%}$ & $+42\%$ steps, $+1.74$ pts Top-1 \\
-    Token-Grid Resolution & 16-tok MAE $\to$ 64-tok $\to$ \textbf{196-tok ViT} & Overhead: $17.5\% \to \mathbf{4.17\%}$ & $+56\%$ updates at 224$\times$224 \\
+    Token-Grid Resolution & 16-tok MAE $\to$ 64-tok $\to$ \textbf{196-tok ViT} & Sel.\ Ovh.: $17.5\% \to \mathbf{4.17\%}$ & $+56\%$ updates at 224$\times$224 \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 \end{table}
 
 % ============================================================================
-\section{Limitations, Systems Deployment, and Future Adaptation}
+\section{Limitations, Audit Caveats, and V2 Research Plan}
 \label{sec:limitations}
 
-We highlight four honest boundaries of the present study and outline direct next steps:
+To ensure this V1 technical report reflects an accurate scientific record prior to multi-seed V2 validation, we document six explicit boundaries and audit findings:
 \begin{itemize}
-  \item \textbf{Dataset Resolution, Corruption Realism, and Multi-Seed Variance:} Suite~1 adapts pretrained \texttt{ViT-B/16} on CIFAR-100 images upscaled to 224$\times$224 with synthetic near-duplicates and random-pixel corruptions under single-seed (\texttt{seed=42}) 90s--120s wall-clock budgets. Validating multi-seed variance ($\text{mean}\pm\text{std}$), longer multi-epoch convergence horizons, and native high-resolution datasets with organic real-world label noise (e.g., ImageNet-1K, Food-101, or robotics fleet frames) is a direct next empirical milestone.
-  \item \textbf{Multi-Node Distributed Vision Pre-Training:} Our empirical evaluation targets practical single-GPU fine-tuning, domain adaptation, and mid-scale vision training (1--8 GPUs) rather than 10,000-GPU distributed clusters where synchronous shard streaming dominates. Scaling TwinSieve to multi-node DDP training requires syncing deterministic cluster seeds at the coordinator rank and sampling pre-sharded cluster buckets (\texttt{WebDataset} / indexed Parquet) in $O(1)$ per batch.
-  \item \textbf{Direct Adaptation to 3D Point Clouds and RGB-D Scenes:} Because TwinSieve interacts with inputs strictly through the \texttt{ModalityAdapter} token-bag contract, transferring to 3D computer vision (e.g., indoor RGB-D reconstructions or autonomous-driving LiDAR point clouds where a single scene contains $10^4$--$10^5$ points and $>80\%$ planar floor/wall redundancy) requires swapping only the adapter: replacing 2D Sobel patch statistics with local surface curvature and normal-variance superpoint descriptors, paired with a sparse 3D spatial scaffold to preserve metric scene geometry.
-  \item \textbf{Future Adaptation to Language Models (LLMs):} While the experiments in this paper focus exclusively on computer vision, the same teacher-free two-tier formulation maps naturally to LLM pre-training and instruction fine-tuning: replacing visual base descriptors with lightweight lexical-structure and $n$-gram features enables Tier-1 sequence deduplication and noise filtering before tokenization, while Tier-2 can budget active token spans inside long documents. Rigorous evaluation across billion-parameter LLM benchmarks and multi-epoch SFT horizons remains an exciting direction for future work.
+  \item \textbf{Single Dataset, Single Seed, and Short Wall-Clock Horizons:} All three V1 suites derive from CIFAR-100 (\texttt{seed=42}) under 90s--120s T4 budgets (with Suite~1 upscaling 32$\times$32 images to 224$\times$224 and evaluating on a 2,000-image test slice without a separate held-out validation split). Multi-seed runs ($\ge 3$ paired seeds), longer multi-epoch schedules (5--60 min), and genuinely distinct native-resolution benchmarks (Oxford Flowers-102, Food-101, and human-noise CIFAR-100N) are required before claiming general vision improvements.
+  \item \textbf{Synthetic Corruption Separability vs.\ Organic Label Noise:} In V1 Stress suites, 100.0\% of random-pixel noise images separated into a single pixel-descriptor cluster at step~0, and near-duplicates were drawn solely from the first 200 images of Class~0. This validates suppression of visually corrupted uploads, \emph{not} natural-image human label noise (where mislabeled images share clusters with clean images).
+  \item \textbf{Missing Token-Drop Controls and Auxiliary Loss Confound:} V1 does not yet include matched random patch-dropping (PatchDropout) or static Sobel-only baselines combined with Tier~1 macro selection, and \texttt{TwinSieve-Full} attaches an auxiliary pixel-reconstruction head ($+0.05\,\text{MSE}$) whose scorer updates only once every 32 training steps ($\approx 18$ updates on Suite~1). Controlled \texttt{A0}--\texttt{A7} ablations isolating random vs.\ static vs.\ learned token selection without auxiliary loss confounds form Gate~A of our V2 roadmap.
+  \item \textbf{Baseline Fidelity and Timing/Memory Accounting:} On Suite~1, epoch-wise InfoBatch did not finish epoch~1 within 120s ($386 < 476$ steps), and V1 \texttt{StaticSemDeDupSelector} used centroid-distance truncation on unstandardized features rather than pairwise cosine deduplication. Additionally, Suites~2--3 precomputed shared base descriptors outside the 90s loop ($5.84\text{s}$ / $1.29\text{s}$), EMA probe latency was grouped inside \texttt{"backbone"} rather than selector overhead, and \texttt{copy.deepcopy(model)} adds $1\times$ backbone parameter VRAM. All will be measured and charged identically with synchronized CUDA events and peak VRAM logging in V2.
+  \item \textbf{1D vs.\ 2D Spatial Scaffold and Approximate Deduplication:} V1's \texttt{build\_scaffold\_indices} performs 1D row-major stratification rather than true 2D tile stratification, \texttt{split\_cluster} partitions mass by raw cluster sizes prior to policy re-anchoring, and $|c|_{\text{unique}}$ uses a 1,024-sample approximation when $|c| > 1500$.
+  \item \textbf{Future Modalities (3D Point Clouds and Language Models):} While TwinSieve interacts with inputs strictly via the \texttt{ModalityAdapter} token-bag contract---providing a clean engineering path to 3D point clouds (local surface-curvature descriptors + 3D spatial scaffold) and language models (prototype \texttt{TextLLMAdapter})---all empirical evidence in this report is restricted to 2D vision on CIFAR-100.
 \end{itemize}
 
 % ============================================================================
 \section{Conclusion}
 \label{sec:conclusion}
 
-We introduced \textbf{TwinSieve}, a teacher-free, two-tier co-evolving data-selection framework that jointly optimizes pre-I/O sample curation (Tier~1) and in-batch scaffolded patch budgeting (Tier~2) alongside Vision Transformer training. Evaluated strictly under end-to-end NVIDIA Tesla T4 GPU wall-clock budgets across three real vision suites, TwinSieve delivers 1.5--1.8$\times$ faster convergence, up to 32$\times$ corrupted-noise suppression and 8.9$\times$ duplicate suppression, +5.0 pts worst-decile safety recall on 86M \texttt{ViT-B/16} at just 4.17\% total overhead, and zero regression on 100\% clean datasets. By unifying rigorous non-stationary bandit dynamics with spatially scaffolded token budgeting in a drop-in PyTorch SDK, TwinSieve turns raw, redundant visual collections into compute-efficient training streams ready for real-world vision deployment and future adaptation to 3D perception and language models.
+We presented \textbf{TwinSieve v1}, an open-source, teacher-free two-tier data-selection framework combining pre-I/O Macro Manifold curation (Tier~1) with in-batch scaffolded patch dropping (Tier~2) inside a PyTorch SDK and REST API. In preliminary single-seed NVIDIA Tesla T4 evaluations on CIFAR-100-derived workloads, TwinSieve-Full reaches +2.10 pts Top-1, +4.20 pts Tail, and +5.0 pts Worst-Decile recall on 224$\times$224 \texttt{ViT-B/16} (+56\% updates), +3.92 pts Top-1 on from-scratch CIFAR-100 synthetic stress, and +1.17 pts Top-1 ($-0.16$ pts Tail) on clean balanced CIFAR-100, while exposing cluster-level Data Waste Audits at no extra annotation cost. By openly auditing V1's baseline, synthetic-noise, timing, and auxiliary-loss caveats in this technical report, we establish a transparent baseline for multi-seed Gate~A ablations, organic human label noise (CIFAR-100N), native-resolution benchmarks, and adaptive compute-aware token allocation in TwinSieve~V2.
 
 {\small
 \bibliographystyle{unsrt}

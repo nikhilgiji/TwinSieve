@@ -158,12 +158,13 @@ docker build -t twinsieve-api .
 docker run -p 8000:8000 -e TWINSIEVE_API_KEY="ts_live_secret" twinsieve-api`,
   };
 
-  const BIBTEX = `@article{giji2026twinsieve,
-  title   = {TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training},
-  author  = {Giji, Nikhil},
-  journal = {arXiv preprint},
-  year    = {2026},
-  url     = {https://github.com/nikhilgiji/TwinSieve}
+  const BIBTEX = `@misc{giji2026twinsieve,
+  title     = {TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training},
+  author    = {Giji, Nikhil Francis},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25288985},
+  url       = {https://doi.org/10.5281/zenodo.25288985}
 }`;
 
   const LLM_SUMMARY = `# TwinSieve — Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training

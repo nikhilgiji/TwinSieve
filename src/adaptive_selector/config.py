@@ -1,4 +1,4 @@
-"""Strongly-typed configuration objects for ReSel (Two-Tier Recursive Data Selection)."""
+"""Strongly-typed configuration dataclasses for TwinSieve (Two-Tier Data Selection)."""
 
 from __future__ import annotations
 
@@ -53,6 +53,8 @@ class MicroSelectorConfig:
     temperature: float = 1.0          # Sampling temperature for Gumbel-Top-K adaptive selection
     update_every: int = 2             # Online update cadence for micro scorer
     warmup_steps: int = 10            # Uniform patch selection during early warmup
+    selection_mode: Literal["learned", "static_sobel", "random"] = "learned"
+    scaffold_mode: Literal["1d_linear", "2d_grid", "random", "none"] = "1d_linear"
 
 
 @dataclass

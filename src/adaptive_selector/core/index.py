@@ -192,10 +192,19 @@ class EmbeddingIndex:
             self._cluster_cursors.append(0)
 
     def cluster_sizes(self) -> np.ndarray:
+        """Return raw sample cardinalities ``|c|`` for every active cluster.
+
+        Returns:
+            1D NumPy ``int64`` array of shape ``[num_clusters]``.
+        """
         return np.array([len(m) for m in self._cluster_members], dtype=np.int64)
 
     def effective_unique_sizes(self) -> np.ndarray:
-        """Exact deduplicated sample count sum_{i in c} 1 / k_dup(i) per cluster."""
+        """Return deduplicated cluster mass ``sum_{i in c} 1 / k_dup(i)`` per cluster.
+
+        Returns:
+            1D NumPy ``float64`` array of shape ``[num_clusters]``.
+        """
         return np.array(self._cluster_unique_counts, dtype=np.float64)
 
     def cluster_dispersion(self, cluster_id: int) -> float:

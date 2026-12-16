@@ -11,7 +11,7 @@ import torch
 
 @dataclass
 class StepTelemetry:
-    """Lightweight per-step feedback returned from the model forward pass to ReSel.
+    """Lightweight per-step feedback returned from the model forward pass to TwinSieve.
 
     Attributes:
         sample_losses: Per-sample pre-update losses [B] from current model theta_t.
@@ -78,19 +78,46 @@ class WallClockProfiler:
     _starts: Dict[str, float] = field(default_factory=dict)
 
     def start(self, name: str) -> None:
+        """Start a monotonic wall-clock timer for the named bucket.
+
+        Args:
+            name: Bucket name (e.g., ``"backbone"``, ``"macro_sample"``, ``"micro_select"``).
+        """
         self._starts[name] = time.perf_counter()
 
     def stop(self, name: str) -> float:
+        """Stop the timer for ``name`` and accumulate elapsed seconds.
+
+        Args:
+            name: Bucket name previously passed to ``start()``.
+
+        Returns:
+            Elapsed wall-clock duration in seconds for this interval.
+        """
         elapsed = time.perf_counter() - self._starts.pop(name)
         self.totals_sec[name] = self.totals_sec.get(name, 0.0) + elapsed
         return elapsed
 
     def overhead_ratio(self, selector_keys: tuple[str, ...] = ("macro_sample", "micro_select", "observe")) -> float:
+        """Compute the fraction of total profiled time spent in selector buckets.
+
+        Args:
+            selector_keys: Tuple of bucket names counted as selector overhead.
+
+        Returns:
+            Ratio in ``[0.0, 1.0]``.
+        """
         sel = sum(self.totals_sec.get(k, 0.0) for k in selector_keys)
         total = sum(self.totals_sec.values())
         return sel / max(total, 1e-9)
 
     def summary(self) -> Dict[str, float]:
+        """Return accumulated seconds per bucket plus ``selector_overhead_pct``.
+
+        Returns:
+            Dictionary mapping each bucket name to elapsed seconds and
+            ``selector_overhead_pct`` to ``100.0 * overhead_ratio()``.
+        """
         out = dict(self.totals_sec)
         out["selector_overhead_pct"] = 100.0 * self.overhead_ratio()
         return out

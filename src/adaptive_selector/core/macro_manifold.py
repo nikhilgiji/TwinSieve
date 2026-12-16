@@ -33,7 +33,7 @@ class MacroManifoldSelector:
     """Co-evolving Tier 1 selector choosing which samples/scenes to load before disk I/O.
 
     Couples two recursive updates:
-      1. Utility recursion: Mirror Descent over clusters driven by oracle-free reducible
+      1. Utility recursion: Mirror Descent over clusters driven by teacher-free reducible
          learning velocity + Roy-Vetterli effective-rank diversity + UCB - repetition decay.
       2. Geometry recursion: Amortized MLP alignment from base descriptors to backbone
          embeddings, triggering measure-preserving recursive cluster splits.

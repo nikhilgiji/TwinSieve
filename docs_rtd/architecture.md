@@ -45,7 +45,7 @@ Once a mini-batch of images is loaded, Tier 2 (`MicroPatchSelector` + `Vision2DP
 2. **Stratified Spatial Scaffold (`scaffold_ratio = 0.25`):** Reserves 25% of the active token budget on a jittered stratified 2D spatial grid so global scene layout never collapses even on uniform backgrounds.
 3. **Co-Evolving Foreground Surprise Selection (`75%` of budget):** A lightweight residual MLP scorer ranks non-scaffold patches via Gumbel-Top-K sampling and updates online from patch-level reducible errors.
 
-Retaining fraction `kappa` of `N` patches cuts quadratic self-attention complexity across all `L` Transformer layers from `O(L N^2 d)` to `O(L kappa^2 N^2 d)` (`3.3x` attention FLOPs reduction at `kappa = 0.55`).
+Retaining fraction `kappa` of `N` patches cuts quadratic self-attention complexity across all `L` Transformer layers from `O(L N^2 d)` to `O(L kappa^2 N^2 d)` (`3.3x` self-attention reduction at `kappa = 0.55`, while FFN/linear projections scale linearly as `O(L kappa N d^2)`). Both `Vision2DPatchAdapter` and `MicroPatchSelector` also support `selection_mode="random"` (PatchDropout), `selection_mode="static_sobel"`, and `scaffold_mode="2d_grid"` (true 2D tile stratification) alongside V1's `"1d_linear"` mode.
 
 ![Qualitative Tier-2 Scaffolded Patch Selection](assets/fig4_micro_qualitative.png)
 
@@ -65,7 +65,7 @@ Calling `engine.export_audit_report()` (or `GET /v1/sessions/{session_id}/audit`
 
 ## Extending Beyond 2D Vision (`ModalityAdapter`)
 
-All empirical benchmarks in the TwinSieve paper evaluate **2D Computer Vision** (`Vision2DPatchAdapter`). However, `RecursiveSelectionEngine` communicates with raw inputs exclusively through the [`ModalityAdapter`](python-sdk.md#adaptive_selector.adapters.base.ModalityAdapter) token-bag contract:
+All empirical benchmarks in the TwinSieve v1 report evaluate **2D Computer Vision** (`Vision2DPatchAdapter`). However, `RecursiveSelectionEngine` communicates with raw inputs exclusively through the [`ModalityAdapter`](reference/config-adapters.md#adaptive_selector.adapters.base.ModalityAdapter) token-bag contract:
 
 - **`extract_unit_descriptors(batch)`** — returns per-unit gradient-free feature vectors `[B, N, d_u]`.
 - **`build_scaffold_indices(batch_size, num_units, num_scaffold, device)`** — returns guaranteed spatial/structural coverage indices.

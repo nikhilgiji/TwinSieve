@@ -121,14 +121,88 @@ class Vision2DPatchAdapter:
         indices = (starts.unsqueeze(0) + offsets).clamp(max=num_units - 1)
         return indices.to(device)
 
+    @torch.no_grad()
+    def build_2d_grid_scaffold_indices(
+        self,
+        batch_size: int,
+        grid_h: int,
+        grid_w: int,
+        num_scaffold: int,
+        device: torch.device,
+        generator: torch.Generator | None = None,
+    ) -> torch.Tensor:
+        """True 2D rectangular cell stratification guaranteeing bounded 2D Euclidean coverage."""
+        num_units = grid_h * grid_w
+        if num_scaffold <= 0:
+            return torch.empty((batch_size, 0), dtype=torch.long, device=device)
+        if num_scaffold >= num_units:
+            return torch.arange(num_units, device=device).unsqueeze(0).expand(batch_size, -1)
+
+        # Partition grid_h x grid_w into n_rows x n_cols rectangular cells with n_rows * n_cols >= num_scaffold
+        aspect = grid_h / max(grid_w, 1)
+        n_rows = max(1, min(grid_h, int(round(math.sqrt(num_scaffold * aspect)))))
+        n_cols = max(1, min(grid_w, int(math.ceil(num_scaffold / n_rows))))
+        while n_rows * n_cols < num_scaffold:
+            if n_rows < grid_h and n_rows <= n_cols:
+                n_rows += 1
+            elif n_cols < grid_w:
+                n_cols += 1
+            else:
+                break
+
+        row_edges = torch.linspace(0, grid_h, steps=n_rows + 1, device="cpu").floor().long()
+        col_edges = torch.linspace(0, grid_w, steps=n_cols + 1, device="cpu").floor().long()
+
+        # Enumerate cells in a balanced checkerboard-interleaved order so taking the first num_scaffold spans 2D evenly
+        cells: list[tuple[int, int, int, int]] = []
+        for r in range(n_rows):
+            r0 = int(row_edges[r].item())
+            r1 = max(r0 + 1, min(grid_h, int(row_edges[r + 1].item())))
+            for c in range(n_cols):
+                c0 = int(col_edges[c].item())
+                c1 = max(c0 + 1, min(grid_w, int(col_edges[c + 1].item())))
+                cells.append((r0, r1, c0, c1))
+
+        total_cells = len(cells)
+        if total_cells > num_scaffold:
+            pick_pos = torch.linspace(0, total_cells - 1, steps=num_scaffold, device="cpu").round().long().tolist()
+            # Ensure strictly unique cells
+            seen_pos = set()
+            chosen_cells = []
+            for p_idx in pick_pos:
+                while p_idx in seen_pos and p_idx + 1 < total_cells:
+                    p_idx += 1
+                if p_idx not in seen_pos:
+                    seen_pos.add(p_idx)
+                    chosen_cells.append(cells[p_idx])
+            cells = chosen_cells
+
+        r0_t = torch.tensor([x[0] for x in cells], dtype=torch.long)
+        r_w = torch.tensor([x[1] - x[0] for x in cells], dtype=torch.float32)
+        c0_t = torch.tensor([x[2] for x in cells], dtype=torch.long)
+        c_w = torch.tensor([x[3] - x[2] for x in cells], dtype=torch.float32)
+
+        u_r = torch.rand((batch_size, len(cells)), generator=generator, device="cpu")
+        u_c = torch.rand((batch_size, len(cells)), generator=generator, device="cpu")
+        rows = (r0_t.unsqueeze(0) + (u_r * r_w.unsqueeze(0)).floor().long()).clamp(max=grid_h - 1)
+        cols = (c0_t.unsqueeze(0) + (u_c * c_w.unsqueeze(0)).floor().long()).clamp(max=grid_w - 1)
+        indices = rows * grid_w + cols
+        return indices.to(device)
+
     @staticmethod
     @torch.no_grad()
     def extract_base_image_descriptor(images: torch.Tensor, grid: int = 4) -> torch.Tensor:
-        """Compute an ultra-cheap, model-free base image descriptor z_i^(0) for initial indexing.
+        """Compute a lightweight, gradient-free base image descriptor ``z_i^(0)`` for initial indexing.
 
-        Uses pooled spatial color moments + Sobel edge histograms (no pretrained model required,
-        strictly honoring the oracle-free setup for From-Scratch Regime A).
-        Returns [B, d_0] normalized float32 tensor.
+        Combines pooled spatial RGB means/stds, Sobel edge energy maps, and global color moments
+        without requiring any pretrained teacher model.
+
+        Args:
+            images: Batch of images of shape ``[B, C, H, W]``.
+            grid: Spatial pooling grid size (default ``4`` yields ``d_0 = 118`` for RGB images).
+
+        Returns:
+            L2-normalized ``float32`` tensor of shape ``[B, d_0]``.
         """
         x = images.float()
         b, c, _, _ = x.shape

@@ -1,5 +1,6 @@
 # TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25288985.svg)](https://doi.org/10.5281/zenodo.25288985)
 [![Paper PDF](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](paper/main.pdf)
 [![Docs](https://img.shields.io/badge/Docs-Read%20the%20Docs-4986b4.svg)](https://twinsieve.readthedocs.io/en/latest/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.2%2B-ee4c2c.svg)](pyproject.toml)
@@ -188,10 +189,12 @@ While the empirical benchmarks in this repository and [paper/main.pdf](paper/mai
 ## Citation
 
 ```bibtex
-@article{giji2026twinsieve,
-  title   = {TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training},
-  author  = {Giji, Nikhil},
-  journal = {arXiv preprint},
-  year    = {2026}
+@misc{giji2026twinsieve,
+  title     = {TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training},
+  author    = {Giji, Nikhil Francis},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25288985},
+  url       = {https://doi.org/10.5281/zenodo.25288985}
 }
 ```

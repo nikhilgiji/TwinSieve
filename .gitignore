@@ -13,6 +13,7 @@ site/
 data/
 checkpoints/
 kaggle_kernel/
+kaggle_kernel_*/
 *.pt
 *.pth
 *.ckpt

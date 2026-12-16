@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Dict, Optional
+from typing import TYPE_CHECKING, Dict, Optional
 import numpy as np
 import torch
 
@@ -13,8 +13,22 @@ from adaptive_selector.core.macro_manifold import MacroManifoldSelector
 from adaptive_selector.core.micro_scorer import MicroPatchSelector, MicroSelectionResult
 from adaptive_selector.core.telemetry import StepTelemetry, WallClockProfiler
 
+if TYPE_CHECKING:
+    from adaptive_selector.torch_api.sampler import RecursiveBatchSampler
+
 
 def resolve_device(device_spec: str) -> torch.device:
+    """Resolve a PyTorch compute device string (``"auto"``, ``"cuda"``, ``"mps"``, or ``"cpu"``).
+
+    When ``device_spec == "auto"``, selects CUDA if available, then Apple Silicon MPS,
+    falling back to CPU.
+
+    Args:
+        device_spec: Device name or ``"auto"``.
+
+    Returns:
+        Resolved ``torch.device`` instance.
+    """
     if device_spec != "auto":
         return torch.device(device_spec)
     if torch.cuda.is_available():
@@ -25,15 +39,26 @@ def resolve_device(device_spec: str) -> torch.device:
 
 
 class RecursiveSelectionEngine:
-    """Top-level API for ReSel (Two-Tier Recursive Self-Improving Data Selection).
+    """Top-level orchestrator for TwinSieve (Teacher-Free Two-Tier Data Selection).
 
-    Usage:
+    Coordinates Tier 1 (pre-I/O ``MacroManifoldSelector``) and Tier 2 (in-batch
+    ``MicroPatchSelector``), wall-clock profiling, and cluster-level Data Waste Audits.
+
+    Args:
+        index: Pre-built ``EmbeddingIndex`` over dataset base descriptors ``[M, D]``.
+        config: Optional ``EngineConfig`` specifying Tier-1/Tier-2 hyperparameters and device.
+        adapter: Optional ``ModalityAdapter`` (e.g., ``Vision2DPatchAdapter``) enabling Tier 2.
+
+    Example:
+        ```python
         engine = RecursiveSelectionEngine(index=index, adapter=adapter, config=cfg)
-        sampler = engine.make_batch_sampler(batch_size=128, steps_per_epoch=200)
+        sampler = engine.make_batch_sampler(batch_size=64, num_steps=500)
         for batch_ids, images, labels in DataLoader(dataset, batch_sampler=sampler):
             micro = engine.select_micro_tokens(images, step_progress=progress)
             loss, telemetry = model_step(images, labels, micro)
             engine.observe(batch_ids, telemetry, micro_result=micro)
+        audit = engine.export_audit_report()
+        ```
     """
 
     def __init__(
@@ -64,7 +89,14 @@ class RecursiveSelectionEngine:
         )
 
     def sample_batch_indices(self, batch_size: int) -> np.ndarray:
-        """Tier 1: Select dataset indices BEFORE image loading/decoding."""
+        """Tier 1: Sample a mini-batch of dataset indices prior to image loading/decoding.
+
+        Args:
+            batch_size: Number of dataset indices to draw.
+
+        Returns:
+            1D NumPy ``int64`` array of shape ``[batch_size]`` containing dataset indices.
+        """
         if self.cfg.profile_wall_clock:
             self.profiler.start("macro_sample")
         ids = self.macro.sample_batch_indices(batch_size)
@@ -77,7 +109,17 @@ class RecursiveSelectionEngine:
         batch: torch.Tensor,
         step_progress: float = 0.0,
     ) -> Optional[MicroSelectionResult]:
-        """Tier 2: Select scaffolded active patches/tokens for the loaded batch."""
+        """Tier 2: Select active patches/tokens for a loaded batch before ViT encoder blocks.
+
+        Args:
+            batch: Loaded input batch tensor (e.g., ``[B, C, H, W]`` for 2D vision).
+            step_progress: Normalized training progress in ``[0.0, 1.0]``.
+
+        Returns:
+            ``MicroSelectionResult`` containing ``keep_indices``, ``keep_mask``,
+            ``scaffold_mask``, ``unit_descriptors``, and ``predicted_scores``, or ``None``
+            when no ``ModalityAdapter`` was configured.
+        """
         if self.micro is None:
             return None
         if self.cfg.profile_wall_clock:
@@ -93,7 +135,19 @@ class RecursiveSelectionEngine:
         telemetry: StepTelemetry,
         micro_result: Optional[MicroSelectionResult] = None,
     ) -> Dict[str, float]:
-        """Feed step telemetry back into Tier 1 & Tier 2 to drive recursive self-improvement."""
+        """Feed pre-update training telemetry back into Tier 1 and Tier 2.
+
+        Args:
+            batch_ids: Dataset indices corresponding to the current mini-batch.
+            telemetry: ``StepTelemetry`` carrying per-sample losses, optional lagging EMA
+                probe losses, optional backbone embeddings, and optional patch-level errors.
+            micro_result: Optional ``MicroSelectionResult`` returned by ``select_micro_tokens()``.
+
+        Returns:
+            Dictionary of scalar diagnostic metrics (``macro_num_clusters``,
+            ``macro_policy_entropy``, ``macro_align_loss``, ``macro_splits``, and
+            ``micro_scorer_loss`` when Tier 2 updates).
+        """
         if self.cfg.profile_wall_clock:
             self.profiler.start("observe")
 
@@ -121,20 +175,32 @@ class RecursiveSelectionEngine:
             self.profiler.stop("observe")
         return metrics
 
-    def make_batch_sampler(self, batch_size: int, num_steps: int):
-        """Return a drop-in PyTorch BatchSampler driven by this engine."""
+    def make_batch_sampler(self, batch_size: int, num_steps: int) -> "RecursiveBatchSampler":
+        """Create a drop-in PyTorch ``BatchSampler`` driven by this engine.
+
+        Args:
+            batch_size: Mini-batch size yielded per step.
+            num_steps: Total number of steps yielded per iterator pass.
+
+        Returns:
+            ``RecursiveBatchSampler`` ready to pass as ``DataLoader(..., batch_sampler=sampler)``.
+        """
         from adaptive_selector.torch_api.sampler import RecursiveBatchSampler
 
         return RecursiveBatchSampler(self, batch_size=batch_size, num_steps=num_steps)
 
     def export_audit_report(self) -> Dict[str, object]:
-        """Generate an automated Data Waste & Training Telemetry Audit Report.
+        """Generate an automated cluster-level Data Waste & Training Telemetry Audit Report.
 
-        Turns live Tier-1/Tier-2 training signals into actionable product diagnostics:
-          - Flags suspected unlearnable/corrupted clusters (persistently high loss, ~0 reducible velocity)
-          - Flags collapsed near-duplicate clusters (low Roy-Vetterli effective rank)
-          - Highlights high-leverage frontier & rare tail clusters driving validation gains
-          - Reports strict wall-clock selector overhead breakdown
+        Turns live teacher-free Tier-1/Tier-2 training telemetry into structured diagnostics:
+          - Flags collapsed near-duplicate clusters (low Roy-Vetterli effective rank ``< 0.25``)
+          - Flags suspected unlearnable/corrupted clusters (persistently high loss, negative velocity)
+          - Highlights high-signal learning-frontier clusters driving validation gains
+          - Reports measured selector wall-clock profile breakdown
+
+        Returns:
+            JSON-serializable dictionary of dataset waste percentages, flagged cluster IDs,
+            split counts, and wall-clock profile timings.
         """
         m = self.macro
         k = m.index.num_clusters

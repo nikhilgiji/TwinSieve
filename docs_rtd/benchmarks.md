@@ -1,8 +1,12 @@
 # Benchmarks & Reproducibility
 
-Every benchmark reported in the TwinSieve paper and repository executes on a single **NVIDIA Tesla T4 GPU** (`seed=42`) under strict end-to-end wall-clock budgets, deducting 100% of indexing, clustering, projector, patch scoring, and Mirror Descent overhead directly from the training clock.
+Every preliminary v1 benchmark below executed on a single **NVIDIA Tesla T4 GPU** (`seed=42`) on **CIFAR-100-derived configurations** under fixed wall-clock budgets. Raw JSON outputs are archived under [`runs/kaggle_t4_v3/`](https://github.com/nikhilgiji/TwinSieve/tree/main/runs/kaggle_t4_v3) and documented in the **Zenodo v1 Technical Report** ([DOI: 10.5281/zenodo.25288985](https://doi.org/10.5281/zenodo.25288985)).
 
-Raw verified JSON outputs are committed under [`runs/kaggle_t4_v3/`](https://github.com/nikhilgiji/TwinSieve/tree/main/runs/kaggle_t4_v3).
+!!! warning "V1 Scope & Audit Caveats"
+    - All three V1 suites derive from **CIFAR-100** (`seed=42`) under controlled synthetic corruptions (random-pixel noise & Class-0 Gaussian-jitter duplicates) rather than three independent datasets or organic human label noise.
+    - On Suite 1 (`120s` ViT-B/16), `TwinSieve-Full` reaches `76.40%` at `80.1s` (linearly interpolated crossing of Uniform's `76.70%` at `~85.1s`, exact observed match at `120s`); epoch-wise `InfoBatch*` did not finish epoch 1 in `386` steps (`< 476`), and V1 `StaticSemDeDup†` used centroid-distance truncation on unstandardized descriptors.
+    - On Suites 2 & 3, shared base descriptor extraction (`index_sec`: `5.84s` Stress / `1.29s` Clean) ran pre-loop outside the `90s` training loop. EMA forward passes are included inside total 120s/90s wall-clock budgets, while `Sel. Ovh.` measures selector steps only.
+    - Multi-seed Gate A ablations (adding `FaithfulSemDeDup`, random patch dropping, and a frozen `45k/5k` train/val split) are in active development for V2.
 
 ---
 
@@ -14,12 +18,12 @@ Raw verified JSON outputs are committed under [`runs/kaggle_t4_v3/`](https://git
 
 CIFAR-100 upscaled to `224x224` with `10x` long-tail skew, `16.3%` random-pixel noise, and `19.4%` near-duplicates (FP16 AMP).
 
-| Method | 40s Top-1 | 80s Top-1 | 120s Top-1 | Tail Acc | Worst-10% | Steps | Noise % | Dup % | Overhead |
+| Method | 40s Top-1 | 80s Top-1 | 120s Top-1 | Tail Acc | Worst-10% | Steps | Noise % | Dup % | Sel. Ovh. |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Uniform Random | 65.20% | 73.15% | 76.70% | 67.00% | 50.0% | 385 | 16.3% | 19.4% | 0.00% |
-| InfoBatch (ICLR '24) | 65.20% | 73.40% | 76.70% | 67.00% | 50.0% | 386 | 16.3% | 19.4% | 0.00% |
-| Static SemDeDup | 69.00% | 73.60% | 76.65% | 67.20% | 49.5% | 384 | 15.8% | 16.9% | 0.00% |
-| **TwinSieve-Full (Ours)** | **70.00%** | **76.40%** | **78.80% (+2.1)** | **71.20% (+4.2)** | **55.0% (+5.0)** | **600 (+56%)** | **0.91% (18x)** | **2.4% (8.1x)** | **4.17%** |
+| InfoBatch* (ICLR '24) | 65.20% | 73.40% | 76.70% | 67.00% | 50.0% | 386 | 16.3% | 19.4% | 0.00% |
+| Static SemDeDup† | 69.00% | 73.60% | 76.65% | 67.20% | 49.5% | 384 | 15.8% | 16.9% | 0.00% |
+| **TwinSieve-Full (v1)** | **70.00%** | **76.40%** | **78.80% (+2.1)** | **71.20% (+4.2)** | **55.0% (+5.0)** | **600 (+56%)** | **0.91% (18x)** | **2.4% (8.1x)** | **4.17%** |
 
 ### Suite 2: Real CIFAR-100 Stress (From Scratch, 90s T4)
 
@@ -84,11 +88,12 @@ For full free-tier Kaggle T4 execution instructions, see [`docs/kaggle_quickstar
 ## Citation
 
 ```bibtex
-@article{giji2026twinsieve,
-  title   = {TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training},
-  author  = {Giji, Nikhil},
-  journal = {arXiv preprint},
-  year    = {2026},
-  url     = {https://github.com/nikhilgiji/TwinSieve}
+@misc{giji2026twinsieve,
+  title     = {TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training},
+  author    = {Giji, Nikhil Francis},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25288985},
+  url       = {https://doi.org/10.5281/zenodo.25288985}
 }
 ```

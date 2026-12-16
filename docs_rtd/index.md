@@ -2,31 +2,64 @@
 
 **Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training.**
 
-TwinSieve (`adaptive-selector`) is an open-source PyTorch SDK and self-hosted FastAPI microservice that co-evolves **pre-I/O sample curation (Tier 1: Macro Manifold Sieve)** and **in-batch visual token budgeting (Tier 2: Micro Scaffolded Patch Sieve)** alongside Vision Transformer training — strictly without any external pretrained teacher model.
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25288985.svg)](https://doi.org/10.5281/zenodo.25288985)
+[![GitHub](https://img.shields.io/badge/GitHub-nikhilgiji%2FTwinSieve-181717.svg)](https://github.com/nikhilgiji/TwinSieve)
+
+TwinSieve (`adaptive-selector`) is an open-source PyTorch SDK and self-hosted FastAPI microservice that coordinates **pre-I/O sample curation (Tier 1: Macro Manifold Sieve)** and **in-batch visual patch budgeting (Tier 2: Micro Patch Sieve)** alongside Vision Transformer training — using an internal lagging exponential moving average ($\theta_{\text{EMA}}$) rather than any external pretrained selection teacher.
 
 ![TwinSieve Closed-Loop Two-Tier Architecture](assets/fig1_architecture.png)
 
-## Key Capabilities
+---
 
-- **Tier 1 — Macro Manifold Sieve (Pre-I/O):** Standardizes lightweight gradient-free image descriptors (`d_0 = 118`) onto the unit hypersphere, maintains exact deduplicated cluster sizes `|c|_unique` with `O(1)`-amortized Gumbel queues, and runs Asymmetric Discounted Non-Stationary Mirror Descent driven by self-bootstrapped EMA reducible learning velocity and uncentered cosine-Gram effective rank.
-- **Tier 2 — Micro Scaffolded Patch Sieve (In-Batch):** Extracts 7 vectorized gradient-free patch descriptors per patch (`<0.1 ms`) and pairs a mandatory **25% stratified spatial scaffold** with **75% Gumbel-Top-K active surprise patches**, reducing ViT self-attention complexity from `O(L N^2 d)` to `O(L kappa^2 N^2 d)` (`3.3x` at `kappa = 0.55`).
-- **Automated Data Waste Audits:** Every training session exposes `engine.export_audit_report()` and `GET /v1/sessions/{session_id}/audit` to report detected near-duplicates, zero-velocity corrupted noise slices, and high-leverage tail clusters at zero extra labeling cost.
-- **Dual Integration Mode:** Use directly inside PyTorch via `RecursiveSelectionEngine` + `RecursiveBatchSampler` for zero network latency, or deploy the FastAPI service and call it from any training loop via the zero-dependency `TwinSieveClient`.
+## Choose Your Integration Path
 
-## Verified Wall-Clock Results (NVIDIA Tesla T4)
+<div class="grid cards" markdown>
 
-All experiments run under strict end-to-end wall-clock GPU budgets (`seed=42`) with **100% of indexing, clustering, projector, patch scoring, and Mirror Descent time deducted from the training clock**.
+-   **Direct PyTorch SDK**
 
-| Vision Benchmark Suite | Uniform / InfoBatch | **TwinSieve-Full (Ours)** | Measured Impact |
+    Zero network overhead. Attach `RecursiveSelectionEngine` and `RecursiveBatchSampler` directly to your PyTorch `DataLoader` and Vision Transformer forward pass.
+
+    [:octicons-arrow-right-24: PyTorch Integration Guide](guides/pytorch-integration.md)
+
+-   **Self-Hosted REST API (`/v1`)**
+
+    Run `uvicorn adaptive_selector.api.server:app` locally or in Docker and call `/v1/sessions`, `/v1/micro/select-image`, and `/v1/sessions/{id}/audit` from any language or via the zero-dependency `TwinSieveClient`.
+
+    [:octicons-arrow-right-24: REST API Reference](rest-api.md)
+
+-   **Live Data Waste Audits**
+
+    Automatically flag collapsed near-duplicate clusters and zero-velocity corrupted slices from live training telemetry with zero extra annotation cost.
+
+    [:octicons-arrow-right-24: Data Waste Audits Guide](guides/data-waste-audit.md)
+
+-   **Zenodo v1 Technical Report**
+
+    Read the full Preliminary Technical Report (v1, `DOI: 10.5281/zenodo.25288985`) with transparent audit caveats and reproducible Tesla T4 benchmark logs.
+
+    [:octicons-arrow-right-24: Benchmarks & Citation](benchmarks.md)
+
+</div>
+
+---
+
+## Core Architecture at a Glance
+
+| Layer | Component | Runs When | What It Does |
+| :--- | :--- | :--- | :--- |
+| **Tier 1 (Macro)** | `EmbeddingIndex` + `MacroManifoldSelector` | **Before** disk I/O / image decoding | Globally standardizes lightweight `118`-dim image descriptors onto the unit hypersphere, computes deduplicated cluster mass $|c|_{\text{unique}}$, and runs Asymmetric Discounted Mirror Descent with self-EMA velocity and uncentered cosine-Gram effective rank. |
+| **Tier 2 (Micro)** | `Vision2DPatchAdapter` + `MicroPatchSelector` | **In-batch**, before ViT blocks | Physically gathers a subset of `k = round(kappa * N)` visual tokens (preserving full 2D positional embeddings) via `random` (PatchDropout), `static_sobel`, or `learned` scaffolded modes, shortening all Transformer blocks from `N` to `k` tokens. |
+| **Diagnostics** | `engine.export_audit_report()` | Anytime during / after training | Emits structured JSON identifying suspected near-duplicate clusters, zero-velocity corrupted clusters, frontier clusters, and wall-clock timings. |
+
+---
+
+## Preliminary V1 Benchmark Snapshot (NVIDIA Tesla T4, `seed=42`)
+
+!!! info "Scope & Audit Transparency"
+    All V1 results below are single-seed (`seed=42`) NVIDIA Tesla T4 evaluations on **CIFAR-100-derived configurations** under controlled synthetic corruptions (documented in full in the [Zenodo v1 report](https://doi.org/10.5281/zenodo.25288985) and [Benchmarks](benchmarks.md)). Multi-seed Gate A ablations, human label noise (CIFAR-100N), and native-resolution benchmarks are actively underway for V2.
+
+| CIFAR-100 Configuration (`seed=42`, T4) | Uniform Baseline | **TwinSieve-Full (v1)** | Key Observation |
 | :--- | :---: | :---: | :--- |
-| **224x224 Pretrained `ViT-B/16` (86M, 120s)** | `76.70%` Top-1 / `50.0%` Worst-10% | **`78.80%` Top-1 / `55.0%` Worst-10%** | `~1.5x` faster (`80.1s` vs `120s`), `+56%` steps, `18x` noise cut, `4.17%` overhead |
-| **Real CIFAR-100 Stress (From Scratch, 90s)** | `26.95%` / `27.24%` Top-1 | **`30.87%` Top-1 (`13.76%` Tail)** | `~1.8x` faster (`~51s` vs `90s`), `32x` noise cut, `8.9x` dup cut |
-| **100% Clean Balanced CIFAR-100 (90s)** | `35.92%` / `35.30%` Top-1 | **`37.09%` Top-1 (#1 overall)** | `+1.17 pts` vs Uniform, `+31%` steps (zero regression on clean data) |
-
-## Documentation Guide
-
-- **[Quickstart](quickstart.md)** — Install the package, wire TwinSieve into PyTorch in 15 lines, or start the REST API server.
-- **[Architecture](architecture.md)** — Mathematical mechanisms behind Tier 1, Tier 2, Data Waste Audits, and the `ModalityAdapter` extension contract.
-- **[REST API Reference](rest-api.md)** — Complete `/v1` HTTP endpoints, authentication, request/response schemas, and cURL examples.
-- **[Python SDK Reference](python-sdk.md)** — Full auto-generated reference for `TwinSieveClient`, `RecursiveSelectionEngine`, configs, adapters, and schemas.
-- **[Benchmarks & Reproducibility](benchmarks.md)** — Full benchmark tables, Pareto plots, Kaggle T4 reproduction steps, and BibTeX citation.
+| **224x224 Pretrained `ViT-B/16` (86M, 120s)** | `76.70%` Top-1 / `50.0%` Worst-10% | **`78.80%` Top-1 / `55.0%` Worst-10%** | `+56%` updates (`600` vs `385`); `76.40%` at `80.1s` (interp. `~85.1s` crossing); `4.17%` selector-step overhead (EMA inside 120s) |
+| **From-Scratch CIFAR-100 Stress (90s loop)** | `26.95%` Top-1 / `9.44%` Tail | **`30.87%` Top-1 / `13.76%` Tail** | `32x` synthetic pixel-noise cut; `8.9x` Class-0 dup cut; `+28%` updates |
+| **100% Clean Balanced CIFAR-100 (90s loop)** | `35.92%` Top-1 / `38.60%` Tail | **`37.09%` Top-1 / `38.44%` Tail** | `+1.17 pts` Top-1 (`-0.16 pts` Tail); Macro-only dips `-1.38 pts` |

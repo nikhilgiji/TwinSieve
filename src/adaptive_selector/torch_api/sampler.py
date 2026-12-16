@@ -9,7 +9,15 @@ from adaptive_selector.core.engine import RecursiveSelectionEngine
 
 
 class RecursiveBatchSampler(Sampler[List[int]]):
-    """Yields dynamically selected batches of indices without pre-materializing epochs."""
+    """Drop-in PyTorch ``BatchSampler`` driven by ``RecursiveSelectionEngine``.
+
+    Yields dynamically selected mini-batch index lists before disk loading or image decoding.
+
+    Args:
+        engine: Initialized ``RecursiveSelectionEngine`` instance.
+        batch_size: Number of sample indices per mini-batch.
+        num_steps: Number of mini-batches yielded per epoch/iterator pass.
+    """
 
     def __init__(
         self,

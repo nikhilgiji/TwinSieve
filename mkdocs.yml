@@ -1,6 +1,6 @@
 site_name: TwinSieve Documentation
-site_description: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training — PyTorch SDK & REST API Reference.
-site_author: Nikhil Giji
+site_description: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training — PyTorch SDK, REST API & Research Reference.
+site_author: Nikhil Francis Giji
 site_url: https://twinsieve.readthedocs.io/en/latest/
 repo_name: nikhilgiji/TwinSieve
 repo_url: https://github.com/nikhilgiji/TwinSieve
@@ -35,6 +35,7 @@ theme:
     - navigation.tracking
     - navigation.tabs
     - navigation.sections
+    - navigation.indexes
     - navigation.top
     - search.suggest
     - search.highlight
@@ -85,16 +86,29 @@ markdown_extensions:
       alternate_style: true
 
 nav:
-  - Overview: index.md
-  - Quickstart: quickstart.md
-  - Architecture: architecture.md
-  - REST API Reference: rest-api.md
-  - Python SDK Reference: python-sdk.md
-  - Benchmarks & Reproducibility: benchmarks.md
+  - Home: index.md
+  - Getting Started:
+      - Quickstart: quickstart.md
+      - PyTorch Integration Guide: guides/pytorch-integration.md
+      - Data Waste Audits: guides/data-waste-audit.md
+      - Custom Modality Adapters: guides/custom-adapters.md
+  - REST API:
+      - HTTP Endpoints (/v1): rest-api.md
+      - Pydantic Schemas: reference/schemas.md
+  - Python SDK Reference:
+      - Overview: python-sdk.md
+      - REST Client (TwinSieveClient): reference/client.md
+      - Core Engine & Index: reference/engine.md
+      - Configs, Adapters & Baselines: reference/config-adapters.md
+  - Research & Benchmarks:
+      - Architecture & Math: architecture.md
+      - Benchmarks & Citation: benchmarks.md
 
 extra:
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/nikhilgiji/TwinSieve
+    - icon: fontawesome/solid/book
+      link: https://doi.org/10.5281/zenodo.25288985
     - icon: fontawesome/solid/globe
       link: https://nikhilgiji.github.io/TwinSieve/
