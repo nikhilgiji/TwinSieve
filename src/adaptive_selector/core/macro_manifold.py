@@ -144,6 +144,7 @@ class MacroManifoldSelector:
         self.step += 1
         batch_ids_np = np.asarray(batch_ids, dtype=np.int64)
         cluster_ids = self.index.assignments[batch_ids_np]
+        k = self.index.num_clusters
 
         losses_np = telemetry.sample_losses.detach().float().cpu().numpy()
         ema_losses_np = (
@@ -151,48 +152,71 @@ class MacroManifoldSelector:
             if telemetry.ema_sample_losses is not None
             else None
         )
+
+        # Only transfer full [B, D] embeddings to CPU on amortized rank-refresh steps
+        do_rank_refresh = (self.step % self.cfg.rank_update_every == 0)
         emb_np = (
             telemetry.embeddings.detach().float().cpu().numpy()
-            if telemetry.embeddings is not None
+            if (do_rank_refresh and telemetry.embeddings is not None)
             else None
         )
 
-        # 1. Update per-cluster statistics on touched clusters
-        do_rank_refresh = (self.step % self.cfg.rank_update_every == 0)
-        touched = np.unique(cluster_ids)
-        for c in touched:
-            mask = cluster_ids == c
-            c_losses = losses_np[mask]
-            mean_loss = float(np.mean(c_losses))
-            count_c = int(mask.sum())
-            self.visit_counts[c] += count_c
+        # 1. Vectorized per-cluster statistics update via np.bincount (eliminates Python mask loop)
+        counts = np.bincount(cluster_ids, minlength=k)
+        touched_ids = np.flatnonzero(counts > 0)
+        if touched_ids.size > 0:
+            t_counts = counts[touched_ids].astype(np.float64)
+            self.visit_counts[touched_ids] += t_counts
 
-            # Dual-timescale loss EMAs
-            if np.isnan(self.loss_slow[c]):
-                self.loss_slow[c] = mean_loss
-                self.loss_fast[c] = mean_loss
-            else:
-                self.loss_slow[c] = self.cfg.beta_slow * self.loss_slow[c] + (1.0 - self.cfg.beta_slow) * mean_loss
-                self.loss_fast[c] = self.cfg.beta_fast * self.loss_fast[c] + (1.0 - self.cfg.beta_fast) * mean_loss
+            loss_sums = np.bincount(cluster_ids, weights=losses_np, minlength=k)[touched_ids]
+            mean_losses = loss_sums / t_counts
+
+            # Dual-timescale loss EMAs (preserve exact NaN first-visit initialization)
+            first_visit = np.isnan(self.loss_slow[touched_ids])
+            if np.any(first_visit):
+                fv_ids = touched_ids[first_visit]
+                fv_means = mean_losses[first_visit]
+                self.loss_slow[fv_ids] = fv_means
+                self.loss_fast[fv_ids] = fv_means
+            if np.any(~first_visit):
+                nv_ids = touched_ids[~first_visit]
+                nv_means = mean_losses[~first_visit]
+                self.loss_slow[nv_ids] = self.cfg.beta_slow * self.loss_slow[nv_ids] + (1.0 - self.cfg.beta_slow) * nv_means
+                self.loss_fast[nv_ids] = self.cfg.beta_fast * self.loss_fast[nv_ids] + (1.0 - self.cfg.beta_fast) * nv_means
 
             # Sparse EMA-model reducible contrast: L(theta_EMA) - L(theta_t)
             if ema_losses_np is not None:
-                contrast = float(np.mean(ema_losses_np[mask] - c_losses))
-                if not self.has_ema_signal[c]:
-                    self.ema_contrast[c] = contrast
-                    self.has_ema_signal[c] = True
-                else:
-                    self.ema_contrast[c] = 0.80 * self.ema_contrast[c] + 0.20 * contrast
+                diff_sums = np.bincount(
+                    cluster_ids, weights=(ema_losses_np - losses_np), minlength=k
+                )[touched_ids]
+                mean_contrasts = diff_sums / t_counts
+                first_ema = ~self.has_ema_signal[touched_ids]
+                if np.any(first_ema):
+                    fe_ids = touched_ids[first_ema]
+                    self.ema_contrast[fe_ids] = mean_contrasts[first_ema]
+                    self.has_ema_signal[fe_ids] = True
+                if np.any(~first_ema):
+                    ne_ids = touched_ids[~first_ema]
+                    self.ema_contrast[ne_ids] = (
+                        0.80 * self.ema_contrast[ne_ids] + 0.20 * mean_contrasts[~first_ema]
+                    )
 
             # Amortized effective-rank refresh (avoids running CPU SVD every GPU step)
-            if do_rank_refresh and emb_np is not None and count_c >= 4:
-                erank = compute_effective_rank(emb_np[mask])
-                raw_erank = compute_effective_rank(self.index.base_descriptors[batch_ids_np[mask]])
-                combined_rank = 0.5 * (erank + raw_erank)
-                self.rank_score[c] = 0.85 * self.rank_score[c] + 0.15 * combined_rank
+            if do_rank_refresh and emb_np is not None:
+                eligible = touched_ids[counts[touched_ids] >= 4]
+                for c in eligible:
+                    mask = cluster_ids == c
+                    erank = compute_effective_rank(emb_np[mask])
+                    raw_erank = compute_effective_rank(self.index.base_descriptors[batch_ids_np[mask]])
+                    combined_rank = 0.5 * (erank + raw_erank)
+                    self.rank_score[c] = 0.85 * self.rank_score[c] + 0.15 * combined_rank
 
-        # 2. Update Mirror Descent policy after warmup
-        if self.step >= self.cfg.warmup_steps:
+        # 2. Update Mirror Descent policy after warmup (optionally amortized via policy_update_every)
+        policy_cadence = max(1, int(self.cfg.policy_update_every))
+        if (
+            self.step >= self.cfg.warmup_steps
+            and ((self.step - self.cfg.warmup_steps) % policy_cadence == 0)
+        ):
             self._update_policy()
 
         # 3. Amortized geometry projector update (only on loaded mini-batch)

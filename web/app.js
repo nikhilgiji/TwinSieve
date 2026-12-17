@@ -438,14 +438,14 @@ REST API (/v1): POST /v1/sessions, /sample, /observe, /simulate, GET /audit, POS
         const kept = result.keep_mask[r][c];
         const scaf = result.scaffold_mask[r][c];
         if (!kept) {
-          ctxMk.fillStyle = "rgba(18, 21, 28, 0.84)";
+          ctxMk.fillStyle = "rgba(24, 29, 27, 0.84)";
           ctxMk.fillRect(x0, y0, p, p);
         } else if (scaf) {
-          ctxMk.strokeStyle = "#38bdf8";
+          ctxMk.strokeStyle = "#9bdafe";
           ctxMk.lineWidth = 1.9;
           ctxMk.strokeRect(x0 + 1, y0 + 1, p - 2, p - 2);
         } else {
-          ctxMk.strokeStyle = "#f59e0b";
+          ctxMk.strokeStyle = "#e3f862";
           ctxMk.lineWidth = 1.5;
           ctxMk.strokeRect(x0 + 1, y0 + 1, p - 2, p - 2);
         }
@@ -560,7 +560,7 @@ REST API (/v1): POST /v1/sessions, /sample, /observe, /simulate, GET /audit, POS
     const svg = document.getElementById("macro-svg");
     if (!svg) return;
     if (!trajectory || trajectory.length === 0) {
-      svg.innerHTML = `<text x="300" y="122" text-anchor="middle" fill="#7a7a7a" font-family="JetBrains Mono, monospace" font-size="11.5">Click "1. Create Session" and "2. Run +15 Steps" to stream Mirror Descent telemetry…</text>`;
+      svg.innerHTML = `<text x="300" y="122" text-anchor="middle" fill="#676968" font-family="JetBrains Mono, monospace" font-size="11.5">Click "1. Create Session" and "2. Run +15 Steps" to stream Mirror Descent telemetry…</text>`;
       return;
     }
 
@@ -575,8 +575,8 @@ REST API (/v1): POST /v1/sessions, /sample, /observe, /simulate, GET /audit, POS
     let grid = "";
     [0, 25, 50, 75, 100].forEach((v) => {
       const y = yOf(v);
-      grid += `<line x1="${padL}" y1="${y}" x2="${padL + W}" y2="${y}" stroke="#e8e8e8" stroke-dasharray="3 3" />`;
-      grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#7a7a7a" font-family="JetBrains Mono, monospace" font-size="10">${v}%</text>`;
+      grid += `<line x1="${padL}" y1="${y}" x2="${padL + W}" y2="${y}" stroke="#e3e5e3" stroke-dasharray="3 3" />`;
+      grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#676968" font-family="JetBrains Mono, monospace" font-size="10">${v}%</text>`;
     });
 
     const pathOf = (key) =>
@@ -585,14 +585,14 @@ REST API (/v1): POST /v1/sessions, /sample, /observe, /simulate, GET /audit, POS
     const last = trajectory[trajectory.length - 1];
     svg.innerHTML = `
       ${grid}
-      <path d="${pathOf("clean_signal_pct")}" fill="none" stroke="#0d9488" stroke-width="2.4" />
-      <path d="${pathOf("noise_sampled_pct")}" fill="none" stroke="#e11d48" stroke-width="2.2" />
-      <path d="${pathOf("dup_sampled_pct")}" fill="none" stroke="#7c3aed" stroke-width="2.0" stroke-dasharray="5 3" />
-      <circle cx="${xOf(last.step)}" cy="${yOf(last.clean_signal_pct)}" r="3.8" fill="#0d9488" />
-      <circle cx="${xOf(last.step)}" cy="${yOf(last.noise_sampled_pct)}" r="3.5" fill="#e11d48" />
-      <circle cx="${xOf(last.step)}" cy="${yOf(last.dup_sampled_pct)}" r="3.5" fill="#7c3aed" />
-      <text x="${padL}" y="232" fill="#7a7a7a" font-family="JetBrains Mono, monospace" font-size="10">Step 1</text>
-      <text x="${padL + W}" y="232" text-anchor="end" fill="#7a7a7a" font-family="JetBrains Mono, monospace" font-size="10">Step ${last.step}</text>
+      <path d="${pathOf("clean_signal_pct")}" fill="none" stroke="#2a5d4b" stroke-width="2.4" />
+      <path d="${pathOf("noise_sampled_pct")}" fill="none" stroke="#c2410c" stroke-width="2.2" />
+      <path d="${pathOf("dup_sampled_pct")}" fill="none" stroke="#3886b8" stroke-width="2.0" stroke-dasharray="5 3" />
+      <circle cx="${xOf(last.step)}" cy="${yOf(last.clean_signal_pct)}" r="3.8" fill="#2a5d4b" />
+      <circle cx="${xOf(last.step)}" cy="${yOf(last.noise_sampled_pct)}" r="3.5" fill="#c2410c" />
+      <circle cx="${xOf(last.step)}" cy="${yOf(last.dup_sampled_pct)}" r="3.5" fill="#3886b8" />
+      <text x="${padL}" y="232" fill="#676968" font-family="JetBrains Mono, monospace" font-size="10">Step 1</text>
+      <text x="${padL + W}" y="232" text-anchor="end" fill="#676968" font-family="JetBrains Mono, monospace" font-size="10">Step ${last.step}</text>
     `;
   }
 

@@ -55,6 +55,28 @@ CIFAR-100 upscaled to `224x224` with `10x` long-tail skew, `16.3%` random-pixel 
 
 ---
 
+## Multi-Seed Controlled Audit (54 Tesla T4 Runs)
+
+Following the V1 technical report, we executed a **54-run, 3-seed synchronized CUDA-event benchmark** (`seeds = 42, 43, 44`, `120s` Tesla T4, frozen `45,000/5,000` CIFAR-100 split + held-out `10,000` test, descriptor setup & EMA probe latency strictly charged inside the wall-clock budget).
+
+| Method (`3 Seeds`, `120s` T4 `CompactPatchViT`) | Stress Val Top-1 | Stress Val Tail | Stress AUC | Stress TTT | Clean Val Top-1 | Clean Test Top-1 | Sel% (Stress) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `A0` Uniform Full | `27.41 ± 0.40%` | `9.87 ± 0.80%` | `19.06` | `120.0s` (ref) | `36.18 ± 0.82%` | `37.39%` | `0.6%` |
+| `B1` InfoBatch | `27.37 ± 0.53%` | `10.11 ± 0.53%` | `18.96` | censored | `35.68 ± 0.57%` | `36.88%` | `0.8%` |
+| `B2` FaithfulSemDeDup | `28.81 ± 0.45%` | `11.79 ± 0.51%` | `20.57` | `95.1s` | `36.20 ± 0.13%` | `37.25%` | `1.1%` |
+| `A1` Macro Full | `28.73 ± 0.59%` | `11.33 ± 1.66%` | `21.07` | `88.5s` | `35.80 ± 0.45%` | `37.49%` | `10.7%` |
+| `A2` Uniform + PatchDropout | `29.48 ± 0.46%` | `12.43 ± 0.48%` | `21.19` | `87.6s` | **`39.11 ± 0.69%`** | **`40.14%`** | `3.2%` |
+| **`A5` Macro + PatchDropout** | **`30.37 ± 0.61%`** | **`14.45 ± 0.49%`** | **`22.66`** | **`69.9s (1.72×)`** | `37.93 ± 0.69%` | `38.99%` | `15.6%` |
+| `A6` Macro + Static Sobel | `28.99 ± 0.63%` | `12.72 ± 0.17%` | `21.71` | `86.7s` | `36.65 ± 0.86%` | `37.65%` | `20.7%` |
+| `A7` Full V1 (Learned Micro) | `29.82 ± 0.27%` | `12.99 ± 0.21%` | `22.23` | `76.0s` | `37.71 ± 0.62%` | `38.79%` | `24.4%` |
+| `A7b` Learned Micro (No Aux) | `30.25 ± 0.49%` | `12.99 ± 0.62%` | `22.09` | `80.5s` | `37.56 ± 0.25%` | `38.68%` | `24.4%` |
+
+!!! note "Key Audit Discovery & V2 Systems Optimizations"
+    - **Macro + PatchDropout (`A5`) leads every Stress metric:** `1.72×` faster wall-clock time-to-target (`69.9s` vs `120s`), `+2.96` pts Top-1, and `+4.58` pts rare tail-class accuracy over Uniform, while outperforming `PatchDropout` alone (`+0.89` Val / `+2.02` Tail), `FaithfulSemDeDup`, and `InfoBatch`.
+    - **V1 learned Sobel+MLP scorer (`A7`/`A7b`) underperformed `A5` under strict wall-clock:** Per-step scoring overhead (`~10.5%` of budget) outweighed token quality gains—motivating vectorized Tier-1 `observe()` (`3.16×–4.39×` faster) and [`SharedStemEMAWrapper`](reference/config-adapters.md#sharedstememawrapper) (`66.4%` fewer EMA parameters on `ViT-B/16`).
+
+---
+
 ## Reproducing Locally or on Free-Tier Kaggle T4
 
 ### 1. Run Unit & API Test Suite

@@ -1,57 +1,62 @@
 /* ==========================================================================
-   TwinSieve Design System — Inspired by Adaption Labs (adaptionlabs.ai)
-   Warm Gallery White (#FAFAFA), Deep Charcoal Ink (#1A1718),
-   Hairline Borders (#C4C4C4 / #E8E8E8), Iridescent Rose–Lavender–Steel Blue
-   Atmospheric Gradients, and Signature Sunset-to-Ink Footer.
+   TwinSieve Design System — Clean Scientific Editorial Theme
+   Off-White Canvas (#F6F6F6), Charcoal Ink (#212121), Structural Slate
+   (#3C3C3C / #676968), Deep Forest Green (#2A5D4B), Digital Sky (#9BDAFE),
+   Sage (#B0B292), and Chartreuse Accent (#E3F862 / #B4C91B).
    ========================================================================== */
 
 :root {
   /* Core Neutral Ink & Gallery Paper Palette */
-  --color-black: #1a1718;
-  --color-dark-gray: #373737;
-  --color-medium-gray: #7a7a7a;
-  --color-light-gray: #c4c4c4;
-  --color-border: #e8e8e8;
-  --color-highlight-gray: #d9d9d9;
-  --color-white: #fafafa;
+  --color-black: #212121;
+  --color-dark-gray: #3c3c3c;
+  --color-medium-gray: #676968;
+  --color-light-gray: #c5c8c6;
+  --color-border: #e3e5e3;
+  --color-highlight-gray: #d8dbd9;
+  --color-white: #f6f6f6;
   --color-pure-white: #ffffff;
-  --color-almost-white: #f4f4f4;
+  --color-almost-white: #eeeeee;
 
-  /* Adaption Signature Iridescent Accent Stops */
-  --gradient-rose: #daa7d2;
-  --gradient-lavender: #a9bad1;
-  --gradient-blue: #4986b4;
-  --gradient-gray: #545454;
-  --color-light-blue: #b4e1fa;
-  --color-blue-light: #c8e9fa;
-  --color-active-blue: #46a5d8;
-  --color-dark-blue: #04374b;
+  /* TwinSieve Accent Stops */
+  --gradient-rose: #e3f862;
+  --gradient-lavender: #b0b292;
+  --gradient-blue: #2a5d4b;
+  --gradient-gray: #676968;
+  --color-light-blue: #9bdafe;
+  --color-blue-light: #c8ebff;
+  --color-active-blue: #2a5d4b;
+  --color-dark-blue: #16372c;
+  --accent-lime: #e3f862;
+  --accent-lime-deep: #b4c91b;
+  --accent-sky: #9bdafe;
+  --accent-forest: #2a5d4b;
+  --accent-sage: #b0b292;
 
-  /* Editorial Pastel Category Tokens */
-  --seafoam-bg: #b6f1e9;
-  --seafoam-fg: #004652;
-  --pink-bg: #fbdcf5;
-  --pink-fg: #5e1d7a;
-  --indigo-bg: #dce8fc;
-  --indigo-fg: #263566;
-  --orange-bg: #fde2cf;
-  --orange-fg: #9c3408;
-  --chartreuse-bg: #f6f7c4;
-  --chartreuse-fg: #383a16;
+  /* Editorial Category Tokens */
+  --seafoam-bg: #d9f2ea;
+  --seafoam-fg: #1b4d3e;
+  --pink-bg: #eefaa0;
+  --pink-fg: #2b3406;
+  --indigo-bg: #dcf2ff;
+  --indigo-fg: #0e4a69;
+  --orange-bg: #eceee2;
+  --orange-fg: #444734;
+  --chartreuse-bg: #e3f862;
+  --chartreuse-fg: #212121;
 
   /* Signature Multi-Stop Gradients */
   --gradient-hero-wash:
-    radial-gradient(62% 50% at 50% 6%, rgba(180, 225, 250, 0.52) 0%, rgba(218, 167, 210, 0.22) 48%, rgba(250, 250, 250, 0) 82%);
+    radial-gradient(62% 50% at 50% 6%, rgba(155, 218, 254, 0.50) 0%, rgba(227, 248, 98, 0.24) 48%, rgba(246, 246, 246, 0) 82%);
   --gradient-homepage-frontier:
-    linear-gradient(180deg, #fafafa 0%, rgba(180, 225, 250, 0.45) 14%, rgba(218, 167, 210, 0.20) 56%, #fafafa 100%);
+    linear-gradient(180deg, #f6f6f6 0%, rgba(155, 218, 254, 0.36) 16%, rgba(227, 248, 98, 0.18) 56%, #f6f6f6 100%);
   --gradient-accent-text:
-    linear-gradient(82deg, #1a1718 4%, #4986b4 48%, #c07cb6 88%);
+    linear-gradient(82deg, #212121 4%, #2a5d4b 52%, #297ea6 92%);
   --gradient-invent-stroke:
-    linear-gradient(78deg, #daa7d2 0%, #a9bad1 35%, #4986b4 70%, #daa7d2 100%);
+    linear-gradient(78deg, #e3f862 0%, #9bdafe 38%, #2a5d4b 72%, #b4c91b 100%);
   --gradient-statistics-highlighted:
-    linear-gradient(180deg, #192b37 0%, #243f50 12%, #497b9e 34%, #8da9c1 62%, #d8a5cf 90%, #eadceb 100%);
+    linear-gradient(180deg, #162922 0%, #204538 16%, #2a5d4b 38%, #6d9c92 64%, #9bdafe 88%, #e3f862 100%);
   --gradient-footer:
-    linear-gradient(0deg, #1a1718 56%, #3f6d8d 69%, #94b0c4 80%, #daa2cf 91%, #fafafa 100%);
+    linear-gradient(0deg, #212121 56%, #2a5d4b 71%, #7ba79b 82%, #9bdafe 91%, #f6f6f6 100%);
 
   /* Typography */
   --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -116,7 +121,7 @@ img {
   position: sticky;
   top: 0;
   z-index: 60;
-  background: rgba(250, 250, 250, 0.86);
+  background: rgba(246, 246, 246, 0.88);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 0.5px solid var(--color-border);
@@ -203,17 +208,17 @@ img {
 }
 
 .api-pill.live {
-  color: var(--seafoam-fg);
-  background: rgba(182, 241, 233, 0.45);
-  border-color: #7fb5b3;
+  color: var(--accent-forest);
+  background: rgba(227, 248, 98, 0.34);
+  border-color: #9ab389;
 }
 
 .api-pill.live .dot {
-  background: #0d9488;
-  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18);
+  background: #2a5d4b;
+  box-shadow: 0 0 0 3px rgba(42, 93, 75, 0.20);
 }
 
-/* ==================== BUTTONS (ADAPTION SIGNATURE) ==================== */
+/* ==================== BUTTONS ==================== */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -262,8 +267,8 @@ img {
 }
 
 .btn-iridescent:hover {
-  background-image: linear-gradient(#fafafa, #fafafa), var(--gradient-invent-stroke);
-  box-shadow: 0 8px 24px -8px rgba(73, 134, 180, 0.35);
+  background-image: linear-gradient(#f6f6f6, #f6f6f6), var(--gradient-invent-stroke);
+  box-shadow: 0 8px 24px -8px rgba(42, 93, 75, 0.30);
 }
 
 .btn-sm {
@@ -304,7 +309,7 @@ img {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #4986b4, #daa7d2);
+  background: linear-gradient(135deg, #2a5d4b, #b4c91b);
 }
 
 .hero-title {
@@ -482,8 +487,8 @@ img {
 
 .pillar-card:hover {
   transform: translateY(-2px);
-  border-color: var(--color-black);
-  box-shadow: 0 12px 32px -16px rgba(26, 23, 24, 0.16);
+  border-color: var(--accent-forest);
+  box-shadow: 0 12px 32px -16px rgba(42, 93, 75, 0.20);
 }
 
 .pillar-num {
@@ -526,7 +531,7 @@ img {
 .tag-chartreuse { background: var(--chartreuse-bg); color: var(--chartreuse-fg); }
 .tag-gray { background: var(--color-almost-white); color: var(--color-dark-gray); border: 0.5px solid var(--color-border); }
 
-/* ==================== ADAPTION HIGHLIGHTED LEADERBOARD TABLE ==================== */
+/* ==================== BENCHMARK LEADERBOARD TABLE ==================== */
 .table-shell {
   background: var(--color-pure-white);
   border: 0.5px solid var(--color-light-gray);
@@ -579,27 +584,27 @@ img {
   overflow-x: auto;
 }
 
-table.adaption-table {
+table.benchmark-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13.5px;
 }
 
-table.adaption-table th,
-table.adaption-table td {
+table.benchmark-table th,
+table.benchmark-table td {
   padding: 12px 14px;
   border-bottom: 0.5px solid var(--color-border);
   text-align: right;
   white-space: nowrap;
 }
 
-table.adaption-table th:first-child,
-table.adaption-table td:first-child {
+table.benchmark-table th:first-child,
+table.benchmark-table td:first-child {
   text-align: left;
   padding-left: 20px;
 }
 
-table.adaption-table th {
+table.benchmark-table th {
   font-family: var(--font-mono);
   font-size: 10.5px;
   font-weight: 600;
@@ -609,17 +614,17 @@ table.adaption-table th {
   background: var(--color-white);
 }
 
-table.adaption-table tr.row-ours {
-  background: linear-gradient(90deg, rgba(180, 225, 250, 0.30) 0%, rgba(218, 167, 210, 0.24) 100%);
+table.benchmark-table tr.row-ours {
+  background: linear-gradient(90deg, rgba(155, 218, 254, 0.28) 0%, rgba(227, 248, 98, 0.30) 100%);
   font-weight: 600;
 }
 
-table.adaption-table td.good {
+table.benchmark-table td.good {
   color: var(--seafoam-fg);
   font-weight: 600;
 }
 
-table.adaption-table td.bad {
+table.benchmark-table td.bad {
   color: #b42318;
   font-weight: 600;
 }
@@ -781,7 +786,7 @@ select.clean-select {
   aspect-ratio: 1 / 1;
   border-radius: 6px;
   border: 0.5px solid var(--color-light-gray);
-  background: #14171f;
+  background: #181d1b;
   margin: 0 auto;
   display: block;
 }
@@ -835,10 +840,10 @@ select.clean-select {
 
 /* ==================== CODE BLOCKS & JSON CONSOLE ==================== */
 .code-card {
-  background: #161517;
-  color: #f4f4f5;
+  background: #191c1b;
+  color: #f4f5f4;
   border-radius: var(--radius-md);
-  border: 0.5px solid #2d2b2e;
+  border: 0.5px solid #2f3532;
   overflow: hidden;
 }
 
@@ -849,8 +854,8 @@ select.clean-select {
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  background: #1f1d20;
-  border-bottom: 0.5px solid #302d32;
+  background: #212523;
+  border-bottom: 0.5px solid #323936;
 }
 
 .code-tab-row {
@@ -866,12 +871,12 @@ select.clean-select {
   border-radius: 6px;
   border: none;
   background: transparent;
-  color: #a1a1aa;
+  color: #a6aba8;
   cursor: pointer;
 }
 
 .code-tab-btn.active {
-  background: #302d32;
+  background: #2a5d4b;
   color: #ffffff;
 }
 
@@ -882,12 +887,12 @@ select.clean-select {
   line-height: 1.62;
   overflow-x: auto;
   white-space: pre;
-  color: #e4e4e7;
+  color: #e6eae8;
 }
 
 .json-console {
-  background: #161517;
-  color: #e4e4e7;
+  background: #191c1b;
+  color: #e6eae8;
   border-radius: var(--radius-sm);
   padding: 14px;
   font-family: var(--font-mono);
@@ -937,7 +942,7 @@ select.clean-select {
 }
 
 .article-card:hover {
-  border-color: var(--color-black);
+  border-color: var(--accent-forest);
   transform: translateY(-2px);
 }
 
@@ -1009,7 +1014,7 @@ select.clean-select {
   color: var(--color-dark-gray);
 }
 
-/* ==================== ADAPTION SIGNATURE SUNSET-TO-INK FOOTER ==================== */
+/* ==================== ATMOSPHERIC GRADIENT FOOTER ==================== */
 .site-footer {
   background: var(--gradient-footer);
   color: var(--color-white);
@@ -1022,7 +1027,7 @@ select.clean-select {
   grid-template-columns: 1.5fr 1fr 1fr 1fr;
   gap: 32px;
   padding-bottom: 48px;
-  border-bottom: 0.5px solid rgba(250, 250, 250, 0.18);
+  border-bottom: 0.5px solid rgba(246, 246, 246, 0.18);
 }
 
 .footer-brand {

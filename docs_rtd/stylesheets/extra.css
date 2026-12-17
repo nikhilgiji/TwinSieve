@@ -1,12 +1,12 @@
 :root {
-  --md-primary-fg-color: #1a1718;
-  --md-primary-fg-color--light: #4986b4;
-  --md-primary-fg-color--dark: #111011;
-  --md-accent-fg-color: #4986b4;
+  --md-primary-fg-color: #212121;
+  --md-primary-fg-color--light: #2a5d4b;
+  --md-primary-fg-color--dark: #161817;
+  --md-accent-fg-color: #2a5d4b;
 }
 
 [data-md-color-scheme="default"] {
-  --md-default-bg-color: #fafafa;
+  --md-default-bg-color: #f6f6f6;
 }
 
 .md-typeset h1 {
@@ -20,5 +20,5 @@
 
 .md-typeset img {
   border-radius: 10px;
-  border: 1px solid rgba(26, 23, 24, 0.12);
+  border: 1px solid rgba(33, 33, 33, 0.12);
 }

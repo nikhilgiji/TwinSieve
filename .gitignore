@@ -40,10 +40,27 @@ runs/kaggle_t4_v3/*
 *.fdb_latexmk
 *.synctex.gz
 paper/twinsieve_arxiv_submission.tar.gz
+paper/TwinSieve_v1_Zenodo.pdf
+research/results/*/*.tar.gz
 research_paper_template/
 
-# Private career / outreach notes (keep local only)
+# Secrets, credentials, and environment files (preventive guardrails)
+.env
+.env.*
+kaggle.json
+*.pem
+*.key
+*.p12
+id_rsa*
+id_ed25519*
+
+# Private career notes & unpublished V2/V3 research plans (keep local only)
 docs/target_companies_and_outreach.md
+docs/pm_product_memo.md
+docs/pm_product_memo.tex
+docs/TwinSieve_Product_Strategy_Memo.pdf
+TwinSieve_V2_Research_Roadmap.md
+research/
 
 # OS & editor
 .DS_Store

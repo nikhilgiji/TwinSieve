@@ -1,10 +1,11 @@
 # TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25288985.svg)](https://doi.org/10.5281/zenodo.25288985)
-[![Paper PDF](https://img.shields.io/badge/Paper-PDF-b31b1b.svg)](paper/main.pdf)
-[![Docs](https://img.shields.io/badge/Docs-Read%20the%20Docs-4986b4.svg)](https://twinsieve.readthedocs.io/en/latest/)
+[![Live Website](https://img.shields.io/badge/Website-GitHub%20Pages-2a5d4b.svg)](https://nikhilgiji.github.io/TwinSieve/)
+[![Docs](https://img.shields.io/badge/Docs-Read%20the%20Docs-212121.svg)](https://twinsieve.readthedocs.io/en/latest/)
+[![Paper PDF](https://img.shields.io/badge/V1%20Paper-PDF-b31b1b.svg)](paper/main.pdf)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.2%2B-ee4c2c.svg)](pyproject.toml)
-[![Tests](https://img.shields.io/badge/Tests-14%2F14%20Passing-059669.svg)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-28%2F28%20Passing-2a5d4b.svg)](tests/)
 
 **TwinSieve** is a teacher-free, two-tier co-evolving data-selection framework and open-source PyTorch SDK (`adaptive-selector`) that jointly optimizes **pre-I/O sample curation (Tier 1: Macro Sieve)** and **in-batch scaffolded patch budgeting (Tier 2: Micro Sieve)** alongside Vision Transformer training—strictly without any external pretrained teacher model.
 
@@ -14,17 +15,39 @@
 
 ## Key Artifacts
 
-- **Open-Source Website (GitHub Pages + Live FastAPI):** [index.html](index.html) · [research.html](research.html) · [api.html](api.html)
-- **Read the Docs (API & SDK Documentation):** [`.readthedocs.yaml`](.readthedocs.yaml) · [`mkdocs.yml`](mkdocs.yml) · [`docs_rtd/`](docs_rtd/) (`https://twinsieve.readthedocs.io/en/latest/`)
-- **End-to-End REST API + Python Client SDK:** [`src/adaptive_selector/api/`](src/adaptive_selector/api/) · [`TwinSieveClient`](src/adaptive_selector/client.py) · [Dockerfile](Dockerfile)
-- **Technical Paper (11-page arXiv-ready PDF):** [paper/main.pdf](paper/main.pdf) ([LaTeX source](paper/main.tex))
+- **Live Open-Source Website (GitHub Pages):** [`https://nikhilgiji.github.io/TwinSieve/`](https://nikhilgiji.github.io/TwinSieve/) ([index.html](index.html) · [research.html](research.html) · [api.html](api.html))
+- **Read the Docs (API & SDK Documentation):** [`https://twinsieve.readthedocs.io/en/latest/`](https://twinsieve.readthedocs.io/en/latest/) ([`.readthedocs.yaml`](.readthedocs.yaml) · [`mkdocs.yml`](mkdocs.yml) · [`docs_rtd/`](docs_rtd/))
+- **V1 Archival Technical Report (13-page Zenodo PDF):** [`DOI: 10.5281/zenodo.25288985`](https://doi.org/10.5281/zenodo.25288985) · [paper/main.pdf](paper/main.pdf) ([LaTeX source](paper/main.tex))
+- **End-to-End REST API + Python Client SDK:** [`src/adaptive_selector/api/`](src/adaptive_selector/api/) · [`TwinSieveClient`](src/adaptive_selector/client.py) · [`SharedStemEMAWrapper`](src/adaptive_selector/models/shared_stem_ema.py) · [Dockerfile](Dockerfile)
 - **Interactive Wall-Clock Benchmark Dashboard:** [demo/twinsieve_dashboard.html](demo/twinsieve_dashboard.html)
-- **Research & Architecture Specification:** [docs/research_spec.md](docs/research_spec.md)
 - **Kaggle Free-Tier GPU Reproducibility Guide:** [docs/kaggle_quickstart.md](docs/kaggle_quickstart.md)
 
 ---
 
-## Verified NVIDIA Tesla T4 GPU Results (Strict End-to-End Wall-Clock)
+## Multi-Seed Controlled Audit (54 Tesla T4 Runs)
+
+Following our Zenodo V1 technical report, we ran a **54-run, 3-seed synchronized CUDA-event benchmark** (`seeds = 42, 43, 44`, `120s` Tesla T4, frozen `45,000/5,000` train/val split + held-out `10,000` test, charging setup indexing and EMA probe cost strictly inside the wall-clock budget).
+
+| Method (`3 Seeds`, `120s` T4 `CompactPatchViT`) | Stress Val Top-1 | Stress Val Tail | Stress AUC | Stress TTT | Clean Val Top-1 | Clean Test Top-1 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `A0` Uniform Full | `27.41 ± 0.40%` | `9.87 ± 0.80%` | `19.06` | `120.0s` (ref) | `36.18 ± 0.82%` | `37.39%` |
+| `B1` InfoBatch | `27.37 ± 0.53%` | `10.11 ± 0.53%` | `18.96` | censored | `35.68 ± 0.57%` | `36.88%` |
+| `B2` FaithfulSemDeDup | `28.81 ± 0.45%` | `11.79 ± 0.51%` | `20.57` | `95.1s` | `36.20 ± 0.13%` | `37.25%` |
+| `A2` Uniform + PatchDropout | `29.48 ± 0.46%` | `12.43 ± 0.48%` | `21.19` | `87.6s` | **`39.11 ± 0.69%`** | **`40.14%`** |
+| **`A5` Macro + PatchDropout** | **`30.37 ± 0.61%`** | **`14.45 ± 0.49%`** | **`22.66`** | **`69.9s (1.72×)`** | `37.93 ± 0.69%` | `38.99%` |
+| `A7` Full V1 (Learned Micro) | `29.82 ± 0.27%` | `12.99 ± 0.21%` | `22.23` | `76.0s` | `37.71 ± 0.62%` | `38.79%` |
+
+**Key Audit Findings Driving V2:**
+- **Two-tier synergy holds across seeds:** `A5` (`Macro + PatchDropout`) hits Uniform's 120s Stress accuracy in **`69.9s` (`1.72×` faster TTT)** with **`+2.96` pts Top-1** and **`+4.58` pts rare tail-class recall**, beating `InfoBatch`, `FaithfulSemDeDup`, and `PatchDropout` alone (`+0.89` Val / `+2.02` Tail) while improving Clean accuracy (`+1.75` Val / `+1.60` Test).
+- **Honest V1 learned-micro audit:** CUDA-event profiling exposed that V1's Sobel+MLP scorer (`A7`) spent `~10.5%` of the budget on per-step scoring and lost to random patch dropping (`-0.55` Stress / `-0.21` Clean).
+- **Verified V2 systems optimizations (shipped & unit-tested):**
+  - Vectorized Tier-1 `observe()` (`np.bincount` + deferred embedding sync): **`3.16×–4.39×` faster** on CPU.
+  - [`SharedStemEMAWrapper`](src/adaptive_selector/models/shared_stem_ema.py) on pretrained `ViT-B/16` (`unfreeze_last_n=4`): **`66.44%` fewer EMA parameters** (`29.02M` vs `86.47M`), **`66.67%` fewer EMA block FLOPs**, exact FP32 match (`3.66e-6` max logit diff).
+  - Stage C real-world dataset loaders ([`experiments/stage_c_datasets.py`](experiments/stage_c_datasets.py)): `CIFAR-100N` (real human label noise), native `224×224` `Oxford Flowers-102` & `Food-101`, and 9 isolated corruption regimes.
+
+---
+
+## V1 Archival Baseline Results (Zenodo DOI `10.5281/zenodo.25288985`)
 
 Every benchmark below ran on a single **NVIDIA Tesla T4 GPU** under identical wall-clock seconds, with **100% of indexing, spherical clustering, projector updates, patch scoring, and Mirror Descent overhead deducted from the training clock** (verified JSON logs in [`runs/kaggle_t4_v3/`](runs/kaggle_t4_v3/)).
 

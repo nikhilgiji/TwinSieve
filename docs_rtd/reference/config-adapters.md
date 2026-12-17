@@ -51,3 +51,11 @@
 ### `RawLossMiningSelector`
 
 ::: adaptive_selector.torch_api.baselines.RawLossMiningSelector
+
+---
+
+## Frozen-Stem EMA & Models (`adaptive_selector.models`)
+
+### `SharedStemEMAWrapper`
+
+::: adaptive_selector.models.shared_stem_ema.SharedStemEMAWrapper

@@ -16,9 +16,9 @@
     <div class="nav-bar">
       <a href="index.html" class="brand-mark">
         <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-          <rect x="1.5" y="1.5" width="25" height="25" rx="7" fill="#1A1718"/>
-          <path d="M7.5 9.5H20.5M9.5 14H18.5M12 18.5H16" stroke="#FAFAFA" stroke-width="1.8" stroke-linecap="round"/>
-          <circle cx="19.5" cy="18.5" r="2.2" fill="#DAA7D2"/>
+          <rect x="1.5" y="1.5" width="25" height="25" rx="7" fill="#212121"/>
+          <path d="M7.5 9.5H20.5M9.5 14H18.5M12 18.5H16" stroke="#F6F6F6" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="19.5" cy="18.5" r="2.2" fill="#E3F862"/>
         </svg>
         <span>TwinSieve</span>
       </a>
@@ -198,17 +198,18 @@
           <article class="article-card" data-category="paper">
             <div>
               <div class="article-meta">
-                <span class="tag tag-indigo">Preprint</span>
-                <span>Dec 2026 &middot; 11 Pages</span>
+                <span class="tag tag-indigo">Zenodo V1 Preprint</span>
+                <span>Dec 2026 &middot; 13 Pages &middot; DOI 25288985</span>
               </div>
               <h3>TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training</h3>
               <p>
-                Full mathematical formulation, Propositions 1&ndash;3, Algorithm 1, three real NVIDIA Tesla T4 vision evaluation
-                suites, and apples-to-apples ablation studies.
+                Audited V1 archival technical report with full mathematical formulation, Propositions 1&ndash;3,
+                Algorithm 1, Tesla T4 vision suites, and disclosed V1 scope caveats.
               </p>
             </div>
             <div class="article-actions">
-              <a href="paper/main.pdf" target="_blank" class="btn btn-xs btn-dark">Read PDF</a>
+              <a href="https://doi.org/10.5281/zenodo.25288985" target="_blank" rel="noopener" class="btn btn-xs btn-dark">Zenodo DOI</a>
+              <a href="paper/main.pdf" target="_blank" class="btn btn-xs">Read PDF</a>
               <a href="paper/main.tex" target="_blank" class="btn btn-xs">LaTeX Source</a>
             </div>
           </article>
@@ -253,18 +254,18 @@
           <article class="article-card" data-category="roadmap">
             <div>
               <div class="article-meta">
-                <span class="tag tag-pink">Roadmap</span>
+                <span class="tag tag-pink">Architecture</span>
                 <span>ModalityAdapter</span>
               </div>
-              <h3>Beyond 2D Vision: Direct Path to 3D Point Clouds, RGB-D Scenes &amp; Language Models</h3>
+              <h3>Beyond 2D Vision: Modality-Agnostic Token Selection &amp; Frozen-Stem Fast EMA</h3>
               <p>
-                How TwinSieve's token-bag contract transfers to 3D robotics/LiDAR perception (&gt;80% flat floor/wall points)
-                and future multi-epoch language-model fine-tuning without changing the core engine.
+                How TwinSieve's token-bag adapter contract and <code>SharedStemEMAWrapper</code> (66.4% fewer EMA
+                parameters on ViT-B/16) scale cleanly to native high-resolution vision and multi-modal pipelines.
               </p>
             </div>
             <div class="article-actions">
               <a href="docs/research_spec.md" target="_blank" class="btn btn-xs btn-dark">Architecture Spec</a>
-              <a href="paper/main.pdf#page=10" target="_blank" class="btn btn-xs">Section 6</a>
+              <a href="paper/main.pdf#page=10" target="_blank" class="btn btn-xs">Paper Section 6</a>
             </div>
           </article>
         </div>
@@ -279,9 +280,9 @@
         <div>
           <div class="footer-brand">
             <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
-              <rect x="1.5" y="1.5" width="25" height="25" rx="7" fill="#FAFAFA"/>
-              <path d="M7.5 9.5H20.5M9.5 14H18.5M12 18.5H16" stroke="#1A1718" stroke-width="1.8" stroke-linecap="round"/>
-              <circle cx="19.5" cy="18.5" r="2.2" fill="#4986B4"/>
+              <rect x="1.5" y="1.5" width="25" height="25" rx="7" fill="#F6F6F6"/>
+              <path d="M7.5 9.5H20.5M9.5 14H18.5M12 18.5H16" stroke="#212121" stroke-width="1.8" stroke-linecap="round"/>
+              <circle cx="19.5" cy="18.5" r="2.2" fill="#2A5D4B"/>
             </svg>
             <span>TwinSieve</span>
           </div>

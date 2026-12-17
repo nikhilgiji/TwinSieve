@@ -36,6 +36,7 @@ class MacroSelectorConfig:
     projector_lr: float = 1e-3
     projector_update_every: int = 8   # Amortized MLP projector cadence (<0.3% FLOPs)
     rank_update_every: int = 16       # Amortized effective-rank update cadence (avoids CPU SVD stall)
+    policy_update_every: int = 1      # Mirror-Descent policy update cadence (1 = every step; >1 amortizes overhead)
     refine_clusters_every: int = 600  # Steps between recursive split passes (3-5x per run, not 35x)
     split_fraction: float = 0.15      # Top fraction of high-variance/velocity clusters to split
     warmup_steps: int = 20            # Uniform warmup before policy diverges from uniform

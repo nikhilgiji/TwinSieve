@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -81,8 +81,10 @@ class MicroPatchSelector:
         self.device = device
         self.step: int = 0
 
+        self._seed: int = int(seed)
         self.gen = torch.Generator(device="cpu")
-        self.gen.manual_seed(seed)
+        self.gen.manual_seed(self._seed)
+        self._dev_gens: Dict[str, Optional[torch.Generator]] = {}
 
         self.scorer = PatchUtilityMLP(
             descriptor_dim=adapter.descriptor_dim,
@@ -93,6 +95,26 @@ class MicroPatchSelector:
             lr=config.scorer_lr,
             weight_decay=1e-4,
         )
+
+    def _rand_on_device(self, shape: Tuple[int, ...], device: torch.device) -> torch.Tensor:
+        """Generate uniform [0, 1) noise directly on ``device`` (zero CPU->GPU transfer on CUDA/MPS)."""
+        if device.type == "cpu":
+            return torch.rand(shape, generator=self.gen, device="cpu")
+        dev_key = str(device)
+        if dev_key not in self._dev_gens:
+            try:
+                g = torch.Generator(device=device)
+                g.manual_seed(self._seed)
+                # Verify backend supports torch.rand with this device generator
+                _ = torch.rand((1,), generator=g, device=device)
+                g.manual_seed(self._seed)
+                self._dev_gens[dev_key] = g
+            except (RuntimeError, NotImplementedError):
+                self._dev_gens[dev_key] = None
+        dev_gen = self._dev_gens[dev_key]
+        if dev_gen is not None:
+            return torch.rand(shape, generator=dev_gen, device=device)
+        return torch.rand(shape, generator=self.gen, device="cpu").to(device)
 
     @torch.no_grad()
     def select(self, batch: torch.Tensor, step_progress: float = 0.0) -> MicroSelectionResult:
@@ -117,8 +139,8 @@ class MicroPatchSelector:
                 all_mask = torch.ones((b, n), dtype=torch.bool, device=dev)
                 return MicroSelectionResult(all_idx, all_mask, all_mask.clone(), empty_desc, zero_scores)
 
-            rand_keys = torch.rand((b, n), generator=self.gen, device="cpu").to(dev)
-            keep_indices = torch.topk(rand_keys, k=k_keep, dim=1).indices
+            rand_keys = self._rand_on_device((b, n), dev)
+            keep_indices = torch.topk(rand_keys, k=k_keep, dim=1, sorted=False).indices
             keep_indices, _ = torch.sort(keep_indices, dim=1)
             keep_mask = torch.zeros((b, n), dtype=torch.bool, device=dev)
             keep_mask.scatter_(1, keep_indices, True)
@@ -160,8 +182,8 @@ class MicroPatchSelector:
                     generator=self.gen,
                 )
             elif scaf_mode == "random":
-                rk = torch.rand((b, n), generator=self.gen, device="cpu").to(dev)
-                scaf_idx = torch.topk(rk, k=k_scaf, dim=1).indices
+                rk = self._rand_on_device((b, n), dev)
+                scaf_idx = torch.topk(rk, k=k_scaf, dim=1, sorted=False).indices
             else:
                 scaf_idx = self.adapter.build_scaffold_indices(
                     batch_size=b,
@@ -194,7 +216,7 @@ class MicroPatchSelector:
                 masked_scores = scores.masked_fill(scaffold_mask, -1e9)
                 adapt_idx = torch.topk(masked_scores, k=k_adapt, dim=1).indices
             else:
-                u = torch.rand((b, n), generator=self.gen, device="cpu").clamp(1e-6, 1.0 - 1e-6).to(dev)
+                u = self._rand_on_device((b, n), dev).clamp_(1e-6, 1.0 - 1e-6)
                 gumbel = -torch.log(-torch.log(u))
                 norm_scores = (scores - scores.mean(dim=1, keepdim=True)) / (
                     scores.std(dim=1, keepdim=True, unbiased=False) + 1e-5

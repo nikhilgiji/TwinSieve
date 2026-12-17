@@ -1,0 +1,50 @@
+name: Deploy TwinSieve Website to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Assemble clean static site artifact
+        run: |
+          mkdir -p _site/paper _site/docs
+          touch _site/.nojekyll
+          cp index.html research.html api.html _site/
+          cp -r web _site/web
+          cp -r demo _site/demo
+          cp paper/main.pdf paper/main.tex _site/paper/
+          cp -r paper/media _site/paper/media
+          cp docs/kaggle_quickstart.md docs/research_spec.md _site/docs/
+
+      - name: Setup GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
