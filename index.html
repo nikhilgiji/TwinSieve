@@ -64,24 +64,24 @@
 
         <div class="metric-row">
           <div class="metric-box">
-            <div class="metric-kicker">Wall-Clock Speedup</div>
-            <div class="metric-val highlight">1.5&ndash;1.8&times;</div>
-            <div class="metric-sub">Faster convergence on NVIDIA T4 (100% overhead included).</div>
+            <div class="metric-kicker">3-Seed Wall-Clock</div>
+            <div class="metric-val highlight">1.72&times;</div>
+            <div class="metric-sub">Faster TTT on 120s Stress (69.9s vs 120s, 3 seeds, full CUDA accounting).</div>
           </div>
           <div class="metric-box">
-            <div class="metric-kicker">Worst-Group Safety</div>
-            <div class="metric-val">+5.0 pts</div>
-            <div class="metric-sub">Worst-decile recall gain on 86M ViT-B/16 (+4.2 tail).</div>
+            <div class="metric-kicker">ViT-B/16 3-Seed #1</div>
+            <div class="metric-val">81.15%</div>
+            <div class="metric-sub">#1 Val &amp; 10k Test (80.87%) on 270s 86M ViT-B/16 (20.2&times; noise cut).</div>
           </div>
           <div class="metric-box">
-            <div class="metric-kicker">Noise &amp; Dup Cut</div>
-            <div class="metric-val">18&ndash;32&times;</div>
-            <div class="metric-sub">Teacher-free noise cut &amp; 8.1&ndash;8.9&times; duplicate cut.</div>
+            <div class="metric-kicker">Rare Tail Safety</div>
+            <div class="metric-val">+4.58 pts</div>
+            <div class="metric-sub">3-seed tail recall gain on Stress (+5.0 worst-decile on v1.0 ViT-B/16).</div>
           </div>
           <div class="metric-box">
-            <div class="metric-kicker">Clean Zero-Reg</div>
-            <div class="metric-val">4.17%</div>
-            <div class="metric-sub">Total tax on ViT-B/16; #1 overall (+1.17 pts) on clean data.</div>
+            <div class="metric-kicker">Shared-Stem EMA</div>
+            <div class="metric-val">&minus;66.4%</div>
+            <div class="metric-sub">Fewer ViT-B/16 EMA params &amp; 3.2&ndash;4.4&times; faster vectorized Tier-1 updates.</div>
           </div>
         </div>
       </div>
@@ -254,9 +254,11 @@
         <div class="table-shell" style="margin-bottom:24px;">
           <div class="table-tabs">
             <div class="chip-group" id="bench-tabs">
-              <button class="chip active" data-suite="vfm">224&times;224 ViT-B/16 (86M)</button>
-              <button class="chip" data-suite="stress">CIFAR-100 Stress (90s)</button>
-              <button class="chip" data-suite="clean">100% Clean Zero-Reg (90s)</button>
+              <button class="chip active" data-suite="gate_a_vit">ViT-B/16 3-Seed (270s)</button>
+              <button class="chip" data-suite="gate_a_cifar">CIFAR-100 3-Seed (120s)</button>
+              <button class="chip" data-suite="vfm">v1.0 ViT-B/16 (120s)</button>
+              <button class="chip" data-suite="stress">v1.0 Stress (90s)</button>
+              <button class="chip" data-suite="clean">v1.0 Clean (90s)</button>
             </div>
             <a href="research.html#efficiency" class="btn btn-xs">Full Pareto Figures &rarr;</a>
           </div>

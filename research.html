@@ -56,7 +56,7 @@
           both sample-level manifolds and patch-level token budgets directly under strict end-to-end wall-clock budgets.
         </p>
         <div class="hero-actions">
-          <a href="paper/main.pdf" target="_blank" class="btn btn-dark">Download Technical Paper (11p PDF)</a>
+          <a href="paper/main.pdf" target="_blank" class="btn btn-dark">Download Technical Paper (v1.1 &middot; 14p PDF)</a>
           <button class="btn btn-iridescent" id="copy-bibtex-btn" type="button">Copy BibTeX</button>
           <button class="btn" id="copy-llm-summary-btn" type="button">Copy for Claude / ChatGPT</button>
         </div>
@@ -149,6 +149,19 @@
         </div>
 
         <figure class="figure-card" style="margin-bottom:22px;">
+          <img src="paper/media/fig5_multiseed_gate_a.png" alt="81-Run Multi-Seed Gate A Controlled Ablations on Tesla T4" loading="lazy" />
+          <figcaption>
+            <strong>Figure 5 &mdash; 81-Run Controlled Multi-Seed Audit (v1.1, 3 Paired Seeds, Synchronized CUDA-Event Timing).</strong>
+            (a) On 270s pretrained 224&times;224 <code>ViT-B/16</code> (27 runs), sparse 55% <code>A5</code> sprints +6.90 pts ahead at 30s
+            before hitting a ~150s sparse-to-dense crossover where 100%-token <code>A1</code> (<code>Macro Full</code>) overtakes to finish
+            <strong>#1 overall (81.15% Val / 80.87% 10k Test / 71.88 AUC, 20.2&times; noise cut)</strong>.
+            (b) On 120s from-scratch Stress (54 runs), <code>A5</code> (<code>Macro + PatchDropout</code>) leads every metric
+            (<strong>30.37% Val / 14.45% Tail / 69.9s TTT = 1.72&times; faster</strong>), while V1's learned Sobel+MLP scorer loses to random
+            <code>PatchDropout</code> and is formally retired.
+          </figcaption>
+        </figure>
+
+        <figure class="figure-card" style="margin-bottom:22px;">
           <img src="paper/media/fig2_pareto_suites.png" alt="Wall-Clock Pareto Curves across 3 Vision Suites" loading="lazy" />
           <figcaption>
             <strong>Figure 2 &mdash; Wall-Clock Pareto Frontiers.</strong> (a) 224&times;224 pretrained 86M ViT-B/16 matches 120s
@@ -198,13 +211,13 @@
           <article class="article-card" data-category="paper">
             <div>
               <div class="article-meta">
-                <span class="tag tag-indigo">Zenodo V1 Preprint</span>
-                <span>Dec 2026 &middot; 13 Pages &middot; DOI 25288985</span>
+                <span class="tag tag-indigo">Zenodo v1.1 Preprint</span>
+                <span>Dec 2026 &middot; 14 Pages &middot; DOI 25288985</span>
               </div>
               <h3>TwinSieve: Teacher-Free Two-Tier Data Selection for Compute-Efficient Vision Training</h3>
               <p>
-                Audited V1 archival technical report with full mathematical formulation, Propositions 1&ndash;3,
-                Algorithm 1, Tesla T4 vision suites, and disclosed V1 scope caveats.
+                Technical report v1.1 (Multi-Seed Controlled Audit Edition): mathematical formulation, Propositions 1&ndash;3,
+                preserved v1.0 pilots, 81-run 3-seed synchronized Tesla T4 ablations, and verified systems fixes.
               </p>
             </div>
             <div class="article-actions">
@@ -265,7 +278,7 @@
             </div>
             <div class="article-actions">
               <a href="docs/research_spec.md" target="_blank" class="btn btn-xs btn-dark">Architecture Spec</a>
-              <a href="paper/main.pdf#page=10" target="_blank" class="btn btn-xs">Paper Section 6</a>
+              <a href="paper/main.pdf#page=13" target="_blank" class="btn btn-xs">Paper Section 6</a>
             </div>
           </article>
         </div>

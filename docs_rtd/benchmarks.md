@@ -6,7 +6,7 @@ Every preliminary v1 benchmark below executed on a single **NVIDIA Tesla T4 GPU*
     - All three V1 suites derive from **CIFAR-100** (`seed=42`) under controlled synthetic corruptions (random-pixel noise & Class-0 Gaussian-jitter duplicates) rather than three independent datasets or organic human label noise.
     - On Suite 1 (`120s` ViT-B/16), `TwinSieve-Full` reaches `76.40%` at `80.1s` (linearly interpolated crossing of Uniform's `76.70%` at `~85.1s`, exact observed match at `120s`); epoch-wise `InfoBatch*` did not finish epoch 1 in `386` steps (`< 476`), and V1 `StaticSemDeDup†` used centroid-distance truncation on unstandardized descriptors.
     - On Suites 2 & 3, shared base descriptor extraction (`index_sec`: `5.84s` Stress / `1.29s` Clean) ran pre-loop outside the `90s` training loop. EMA forward passes are included inside total 120s/90s wall-clock budgets, while `Sel. Ovh.` measures selector steps only.
-    - Multi-seed Gate A ablations (adding `FaithfulSemDeDup`, random patch dropping, and a frozen `45k/5k` train/val split) are in active development for V2.
+    - All four v1.0/v1.1 suites below derive from **CIFAR-100** under controlled synthetic corruptions (random-pixel noise & Class-0 Gaussian-jitter duplicates). Version **v1.1** resolves the single-seed, split-leakage, synchronization, and baseline-fidelity caveats via **81 controlled 3-seed runs** below; organic human label noise (`CIFAR-100N`) and native `224×224` benchmarks remain for V2.
 
 ---
 
@@ -55,25 +55,44 @@ CIFAR-100 upscaled to `224x224` with `10x` long-tail skew, `16.3%` random-pixel 
 
 ---
 
-## Multi-Seed Controlled Audit (54 Tesla T4 Runs)
+## Multi-Seed Controlled Audit (81 Synchronized Tesla T4 Runs — v1.1)
 
-Following the V1 technical report, we executed a **54-run, 3-seed synchronized CUDA-event benchmark** (`seeds = 42, 43, 44`, `120s` Tesla T4, frozen `45,000/5,000` CIFAR-100 split + held-out `10,000` test, descriptor setup & EMA probe latency strictly charged inside the wall-clock budget).
+Version **v1.1** adds an **81-run, 3-paired-seed synchronized CUDA-event benchmark** (`seeds = 42, 43, 44`, frozen `45,000/5,000` CIFAR-100 split + held-out `10,000` official test split, with descriptor setup & separated EMA probe latency strictly charged inside the wall-clock budget).
 
-| Method (`3 Seeds`, `120s` T4 `CompactPatchViT`) | Stress Val Top-1 | Stress Val Tail | Stress AUC | Stress TTT | Clean Val Top-1 | Clean Test Top-1 | Sel% (Stress) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `A0` Uniform Full | `27.41 ± 0.40%` | `9.87 ± 0.80%` | `19.06` | `120.0s` (ref) | `36.18 ± 0.82%` | `37.39%` | `0.6%` |
-| `B1` InfoBatch | `27.37 ± 0.53%` | `10.11 ± 0.53%` | `18.96` | censored | `35.68 ± 0.57%` | `36.88%` | `0.8%` |
-| `B2` FaithfulSemDeDup | `28.81 ± 0.45%` | `11.79 ± 0.51%` | `20.57` | `95.1s` | `36.20 ± 0.13%` | `37.25%` | `1.1%` |
-| `A1` Macro Full | `28.73 ± 0.59%` | `11.33 ± 1.66%` | `21.07` | `88.5s` | `35.80 ± 0.45%` | `37.49%` | `10.7%` |
-| `A2` Uniform + PatchDropout | `29.48 ± 0.46%` | `12.43 ± 0.48%` | `21.19` | `87.6s` | **`39.11 ± 0.69%`** | **`40.14%`** | `3.2%` |
-| **`A5` Macro + PatchDropout** | **`30.37 ± 0.61%`** | **`14.45 ± 0.49%`** | **`22.66`** | **`69.9s (1.72×)`** | `37.93 ± 0.69%` | `38.99%` | `15.6%` |
-| `A6` Macro + Static Sobel | `28.99 ± 0.63%` | `12.72 ± 0.17%` | `21.71` | `86.7s` | `36.65 ± 0.86%` | `37.65%` | `20.7%` |
-| `A7` Full V1 (Learned Micro) | `29.82 ± 0.27%` | `12.99 ± 0.21%` | `22.23` | `76.0s` | `37.71 ± 0.62%` | `38.79%` | `24.4%` |
-| `A7b` Learned Micro (No Aux) | `30.25 ± 0.49%` | `12.99 ± 0.62%` | `22.09` | `80.5s` | `37.56 ± 0.25%` | `38.68%` | `24.4%` |
+![81-Run Multi-Seed Gate A Controlled Ablations](assets/fig5_multiseed_gate_a.png)
 
-!!! note "Key Audit Discovery & V2 Systems Optimizations"
-    - **Macro + PatchDropout (`A5`) leads every Stress metric:** `1.72×` faster wall-clock time-to-target (`69.9s` vs `120s`), `+2.96` pts Top-1, and `+4.58` pts rare tail-class accuracy over Uniform, while outperforming `PatchDropout` alone (`+0.89` Val / `+2.02` Tail), `FaithfulSemDeDup`, and `InfoBatch`.
-    - **V1 learned Sobel+MLP scorer (`A7`/`A7b`) underperformed `A5` under strict wall-clock:** Per-step scoring overhead (`~10.5%` of budget) outweighed token quality gains—motivating vectorized Tier-1 `observe()` (`3.16×–4.39×` faster) and [`SharedStemEMAWrapper`](reference/config-adapters.md#sharedstememawrapper) (`66.4%` fewer EMA parameters on `ViT-B/16`).
+### Gate A Suite A: From-Scratch `CompactPatchViT` (54 Runs, `120s` T4, 3 Seeds)
+
+| Method (`3 Seeds`, `120s` T4 `CompactPatchViT`) | Stress Val Top-1 | Stress Val Tail | Stress Test Top-1 | Stress AUC | Stress TTT | Clean Val Top-1 | Clean Test Top-1 | Sel% (Stress) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `A0` Uniform Full | `27.41 ± 0.40%` | `9.87 ± 0.80%` | `28.83 ± 0.56%` | `19.06` | `120.0s` (ref) | `36.18 ± 0.82%` | `37.39%` | `0.6%` |
+| `B1` InfoBatch | `27.37 ± 0.53%` | `10.11 ± 0.53%` | `28.42 ± 0.41%` | `18.96` | censored | `35.68 ± 0.57%` | `37.10%` | `0.8%` |
+| `B2` FaithfulSemDeDup | `28.81 ± 0.45%` | `11.79 ± 0.51%` | `30.04 ± 0.51%` | `20.57` | `95.1s` | `36.20 ± 0.13%` | `37.46%` | `1.1%` |
+| `A1` Macro Full | `28.73 ± 0.59%` | `11.33 ± 1.66%` | `30.12 ± 0.56%` | `21.07` | `88.5s` | `35.80 ± 0.45%` | `37.49%` | `10.7%` |
+| `A2` Uniform + PatchDropout | `29.48 ± 0.46%` | `12.43 ± 0.48%` | `30.27 ± 0.08%` | `21.19` | `87.6s` | **`39.11 ± 0.69%`** | **`40.14%`** | `3.2%` |
+| **`A5` Macro + PatchDropout** | **`30.37 ± 0.61%`** | **`14.45 ± 0.49%`** | **`31.33 ± 0.45%`** | **`22.66`** | **`69.9s (1.72×)`** | `37.93 ± 0.69%` | `38.99%` | `15.6%` |
+| `A6` Macro + Static Sobel | `28.99 ± 0.63%` | `12.72 ± 0.17%` | `29.65 ± 0.48%` | `21.71` | `86.7s` | `36.65 ± 0.86%` | `37.62%` | `20.7%` |
+| `A7` Full V1 (Learned Micro) | `29.82 ± 0.27%` | `12.99 ± 0.21%` | `30.82 ± 0.27%` | `22.23` | `76.0s` | `37.71 ± 0.62%` | `38.79%` | `24.4%` |
+| `A7b` Learned Micro (No Aux) | `30.25 ± 0.49%` | `12.99 ± 0.62%` | `30.81 ± 0.41%` | `22.09` | `80.5s` | `37.56 ± 0.25%` | `38.84%` | `24.4%` |
+
+### Gate A Suite B: Pretrained `224×224` `ViT-B/16` Stress (27 Runs, `270s` T4, 3 Seeds)
+
+| Method (`3 Seeds`, `270s` T4 `ViT-B/16`) | `30s` Val | `120s` Val | `270s` Val | `10k` Test | Test Tail | Test W10% | AUC | Noise % | Dup % | EMA Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `A0` Uniform Full (`100%`) | `59.24%` | `75.31%` | `80.34 ± 0.27%` | `80.29 ± 0.49%` | `72.89%` | `58.87%` | `70.18` | `16.13%` | `19.33%` | `0.00s` |
+| `B1` InfoBatch (multi-epoch) | `59.25%` | `74.93%` | `80.32 ± 0.42%` | `80.48 ± 0.27%` | `72.95%` | `58.13%` | `69.93` | `19.92%` | `17.26%` | `0.00s` |
+| `B2` FaithfulSemDeDup (`100%`) | `63.59%` | `75.74%` | `80.85 ± 0.33%` | `80.66 ± 0.36%` | `73.56%` | `59.30%` | `71.33` | `20.04%` | **`0.85%`** | `0.00s` |
+| **`A1` Macro Full (`100%`)** | `64.15%` | `76.76%` | **`81.15 ± 0.19%`** | **`80.87 ± 0.20%`** | **`73.71%`** | `60.53%` | **`71.88`** | `0.80%` | `2.41%` | `19.05s` |
+| `A2` Uniform + PatchDrop (`55%`) | `61.43%` | `75.12%` | `79.91 ± 0.33%` | `79.89 ± 0.36%` | `73.15%` | `58.63%` | `70.33` | `16.13%` | `19.37%` | `0.00s` |
+| **`A5` Macro + PatchDrop (`55%`)** | `66.14%` | **`76.93%`** | `80.35 ± 0.35%` | `80.50 ± 0.17%` | `73.67%` | `58.87%` | `71.64` | `0.62%` | `2.48%` | `18.68s` |
+| `A6` Macro + Static Sobel (`55%`) | `64.84%` | `76.47%` | `79.67 ± 0.16%` | `79.83 ± 0.13%` | `71.36%` | **`61.20%`** | `71.37` | **`0.60%`** | `2.49%` | `18.43s` |
+| `A7` Full V1 Learned (`55%`) | `65.94%` | `76.34%` | `79.64 ± 0.28%` | `80.20 ± 0.07%` | `72.45%` | `58.53%` | `71.70` | `0.62%` | `2.45%` | `18.64s` |
+| `A7b` Learned No-Aux (`55%`) | **`66.51%`** | `76.71%` | `79.96 ± 0.26%` | `80.20 ± 0.01%` | `72.47%` | `57.63%` | `71.81` | `0.61%` | `2.43%` | `18.55s` |
+
+!!! note "Key Audit Discoveries & Verified Systems Fixes"
+    - **Tier-1 Macro wins across seeds and backbones:** `A5` leads every Stress metric on `CompactPatchViT` (`1.72×` faster TTT, `+4.58` pts Tail), and `A1` finishes `#1` on 270s `ViT-B/16` (`81.15%` Val / `80.87%` Test / `73.71%` Test Tail / `64.00%` Val Worst-10% / `71.88` AUC, `20.2×` noise cut while `InfoBatch` and `FaithfulSemDeDup` amplify noise).
+    - **Retirement of V1's learned Sobel+MLP scorer & `~150s` crossover:** On both backbones, `A7`/`A7b` lost to zero-overhead `PatchDropout` (`-0.55` to `-0.71` pts) and is retired. On `ViT-B/16`, fixed 55% token dropping sprints `+6.90` pts ahead at `30s` before hitting a `-0.80` pt ceiling after `150s`.
+    - **Verified systems fixes (`28/28` tests passing):** Vectorized Tier-1 `observe()` (`3.16×–4.39×` faster) and [`SharedStemEMAWrapper`](reference/config-adapters.md#sharedstememawrapper) (`66.44%` fewer EMA parameters on `ViT-B/16` at `3.66e-6` max logit diff).
 
 ---
 

@@ -33,9 +33,9 @@ TwinSieve (`adaptive-selector`) is an open-source PyTorch SDK and self-hosted Fa
 
     [:octicons-arrow-right-24: Data Waste Audits Guide](guides/data-waste-audit.md)
 
--   **Zenodo v1 Technical Report**
+-   **Zenodo v1.1 Technical Report**
 
-    Read the full Preliminary Technical Report (v1, `DOI: 10.5281/zenodo.25288985`) with transparent audit caveats and reproducible Tesla T4 benchmark logs.
+    Read the full Technical Report (v1.1 — Multi-Seed Controlled Audit Edition, `DOI: 10.5281/zenodo.25288985`) covering our preserved v1.0 pilots, 81-run 3-seed Tesla T4 ablations, and verified systems fixes.
 
     [:octicons-arrow-right-24: Benchmarks & Citation](benchmarks.md)
 
@@ -53,13 +53,13 @@ TwinSieve (`adaptive-selector`) is an open-source PyTorch SDK and self-hosted Fa
 
 ---
 
-## Preliminary V1 Benchmark Snapshot (NVIDIA Tesla T4, `seed=42`)
+## Verified Multi-Seed Audit Snapshot (v1.1 — 81 Tesla T4 Runs)
 
 !!! info "Scope & Audit Transparency"
-    All V1 results below are single-seed (`seed=42`) NVIDIA Tesla T4 evaluations on **CIFAR-100-derived configurations** under controlled synthetic corruptions (documented in full in the [Zenodo v1 report](https://doi.org/10.5281/zenodo.25288985) and [Benchmarks](benchmarks.md)). Multi-seed Gate A ablations, human label noise (CIFAR-100N), and native-resolution benchmarks are actively underway for V2.
+    Version **v1.1** extends our single-seed (`seed=42`) v1.0 pilots with **81 controlled 3-seed (`42, 43, 44`) synchronized CUDA-event runs** on a frozen `45k/5k` split + held-out `10k` test set (charging indexing and separated EMA probe latency inside the budget; full details in [Benchmarks](benchmarks.md) and the [Zenodo v1.1 report](https://doi.org/10.5281/zenodo.25288985)). Human label noise (`CIFAR-100N`), adaptive discrete token buckets, and native `224×224` benchmarks are underway in V2.
 
-| CIFAR-100 Configuration (`seed=42`, T4) | Uniform Baseline | **TwinSieve-Full (v1)** | Key Observation |
+| Benchmark Suite (`3 Paired Seeds`, Synchronized T4) | Uniform Baseline | **TwinSieve Winner** | Key Verified Finding |
 | :--- | :---: | :---: | :--- |
-| **224x224 Pretrained `ViT-B/16` (86M, 120s)** | `76.70%` Top-1 / `50.0%` Worst-10% | **`78.80%` Top-1 / `55.0%` Worst-10%** | `+56%` updates (`600` vs `385`); `76.40%` at `80.1s` (interp. `~85.1s` crossing); `4.17%` selector-step overhead (EMA inside 120s) |
-| **From-Scratch CIFAR-100 Stress (90s loop)** | `26.95%` Top-1 / `9.44%` Tail | **`30.87%` Top-1 / `13.76%` Tail** | `32x` synthetic pixel-noise cut; `8.9x` Class-0 dup cut; `+28%` updates |
-| **100% Clean Balanced CIFAR-100 (90s loop)** | `35.92%` Top-1 / `38.60%` Tail | **`37.09%` Top-1 / `38.44%` Tail** | `+1.17 pts` Top-1 (`-0.16 pts` Tail); Macro-only dips `-1.38 pts` |
+| **270s `224×224` Pretrained `ViT-B/16` Stress (27 runs)** | `80.34%` Val / `80.29%` Test | **`81.15%` Val / `80.87%` Test (`A1` Macro Full)** | `#1` on Val, Test, Tail (`73.71%`), and AUC (`71.88`); **`20.2×` noise cut** vs noise amplification by `InfoBatch` (`19.9%`) & `FaithfulSemDeDup` (`20.0%`) |
+| **120s From-Scratch CIFAR-100 Stress (27 runs)** | `27.41%` Val / `9.87%` Tail | **`30.37%` Val / `14.45%` Tail (`A5` Macro+PatchDrop)** | **`1.72×` faster TTT** (`69.9s` vs `120s`), beating `InfoBatch`, `FaithfulSemDeDup`, `PatchDropout`, and V1's retired learned scorer (`A7`) |
+| **120s 100% Clean CIFAR-100 Control (27 runs)** | `36.18%` Val / `37.39%` Test | **`37.93%` Val / `38.99%` Test (`A5` Macro+PatchDrop)** | `+1.75` Val / `+1.60` Test; `A1` Macro Full stays within `-0.38` Val (`+0.10` Test) |

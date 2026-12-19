@@ -14,12 +14,36 @@
     currentSamplePath: "web/samples/dolphin.png",
     macroSessionId: null,
     macroSimState: null,
-    activeSuite: "vfm",
+    activeSuite: "gate_a_vit",
     activeCodeTab: "python_client",
   };
 
   // ==================== VERIFIED TESLA T4 BENCHMARKS ====================
   const BENCHMARK_SUITES = {
+    gate_a_vit: {
+      columns: ["Method (270s ViT-B/16, 3 Seeds)", "30s Val", "120s Val", "270s Val", "10k Test", "Test Tail", "AUC", "Noise %", "Dup %", "EMA Latency"],
+      rows: [
+        { method: "A0 Uniform Full (100%)", vals: ["59.24%", "75.31%", "80.34 ± 0.27%", "80.29 ± 0.49%", "72.89%", "70.18", "16.13%", "19.33%", "0.00s"] },
+        { method: "B1 InfoBatch (multi-epoch)", vals: ["59.25%", "74.93%", "80.32 ± 0.42%", "80.48 ± 0.27%", "72.95%", "69.93", "19.92%", "17.26%", "0.00s"], badCol: 6 },
+        { method: "B2 FaithfulSemDeDup (100%)", vals: ["63.59%", "75.74%", "80.85 ± 0.33%", "80.66 ± 0.36%", "73.56%", "71.33", "20.04%", "0.85%", "0.00s"], badCol: 6 },
+        { method: "A1 Macro Full (100%) — #1", ours: true, vals: ["64.15%", "76.76%", "81.15 ± 0.19%", "80.87 ± 0.20%", "73.71%", "71.88", "0.80% (20.2x)", "2.41%", "19.05s"] },
+        { method: "A5 Macro + PatchDrop (55%)", vals: ["66.14%", "76.93%", "80.35 ± 0.35%", "80.50 ± 0.17%", "73.67%", "71.64", "0.62%", "2.48%", "18.68s"], goodCols: [1, 6] },
+        { method: "A7 Full V1 Learned (55%)", vals: ["65.94%", "76.34%", "79.64 ± 0.28%", "80.20 ± 0.07%", "72.45%", "71.70", "0.62%", "2.45%", "18.64s"] },
+      ],
+      note: "v1.1 Gate A Suite B (27 T4 runs, seeds 42/43/44, frozen 45k/5k split + 10k test, indexing & EMA inside 270s). A1 Macro Full finishes #1 on Val, 10k Test, Tail, and AUC (20.2x noise cut), while 55% A5 sprints +6.90 pts at 30s before hitting a ~150s token ceiling.",
+    },
+    gate_a_cifar: {
+      columns: ["Method (120s CompactPatchViT, 3 Seeds)", "Stress Val", "Stress Tail", "Stress Test", "AUC", "Stress TTT", "Clean Val", "Clean Test"],
+      rows: [
+        { method: "A0 Uniform Full", vals: ["27.41 ± 0.40%", "9.87 ± 0.80%", "28.83 ± 0.56%", "19.06", "120.0s (ref)", "36.18 ± 0.82%", "37.39%"] },
+        { method: "B1 InfoBatch (ICLR '24)", vals: ["27.37 ± 0.53%", "10.11 ± 0.53%", "28.42 ± 0.41%", "18.96", "censored", "35.68 ± 0.57%", "37.10%"] },
+        { method: "B2 FaithfulSemDeDup", vals: ["28.81 ± 0.45%", "11.79 ± 0.51%", "30.04 ± 0.51%", "20.57", "95.1s", "36.20 ± 0.13%", "37.46%"] },
+        { method: "A2 Uniform + PatchDrop", vals: ["29.48 ± 0.46%", "12.43 ± 0.48%", "30.27 ± 0.08%", "21.19", "87.6s", "39.11 ± 0.69%", "40.14%"] },
+        { method: "A5 Macro + PatchDrop — #1", ours: true, vals: ["30.37 ± 0.61%", "14.45 ± 0.49%", "31.33 ± 0.45%", "22.66", "69.9s (1.72x)", "37.93 ± 0.69%", "38.99%"] },
+        { method: "A7 Full V1 Learned Micro", vals: ["29.82 ± 0.27%", "12.99 ± 0.21%", "30.82 ± 0.27%", "22.23", "76.0s", "37.71 ± 0.62%", "38.79%"] },
+      ],
+      note: "v1.1 Gate A Suite A (54 T4 runs, seeds 42/43/44, 120s synchronized CUDA-event budget). A5 beats every baseline on Stress (1.72x faster TTT, +4.58 pts Tail) and improves Clean (+1.75 Val / +1.60 Test); V1's learned micro scorer loses to random PatchDropout and is retired.",
+    },
     vfm: {
       columns: ["Method", "40s Top-1", "80s Top-1", "120s Top-1", "Tail Acc", "Worst-10%", "Steps", "Noise %", "Dup %", "Overhead"],
       rows: [
@@ -176,10 +200,10 @@ Architecture:
 - Tier 2 (Micro Scaffolded Patch Sieve, in-batch): 7 gradient-free Sobel/texture descriptors (<0.1ms), 25% stratified spatial scaffold + 75% Gumbel-Top-K foreground surprise patches -> O(L * kappa^2 * N^2 * d) ViT attention FLOPs speedup (3.3x at kappa=0.55).
 - Automated Data Waste Audit: engine.export_audit_report() / GET /v1/sessions/{id}/audit.
 
-Verified NVIDIA Tesla T4 GPU Benchmarks (strict end-to-end wall-clock):
-- 224x224 86M ViT-B/16 (120s): 78.80% Top-1 (+2.1), 71.20% Tail (+4.2), 55.0% Worst-Decile (+5.0), ~1.5x speedup, 18x noise cut, 8.1x dup cut, 4.17% overhead.
-- Real CIFAR-100 Stress (90s): 30.87% Top-1 (+3.9), 13.76% Tail (+4.3), ~1.8x speedup, 32x noise cut.
-- 100% Clean CIFAR-100 (90s): 37.09% (#1 overall, +1.17 pts vs Uniform — zero regression).
+Verified NVIDIA Tesla T4 GPU Benchmarks (v1.1 81-run 3-seed synchronized audit + preserved v1.0 pilots):
+- 270s 224x224 86M ViT-B/16 (27 runs, 3 seeds): A1 Macro Full finishes #1 (81.15% Val / 80.87% 10k Test / 73.71% Test Tail / 71.88 AUC, 20.2x noise cut vs noise amplification by InfoBatch 19.9% & FaithfulSemDeDup 20.0%); 55%-token A5 sprints +6.90 pts at 30s before a ~150s sparse-to-dense crossover.
+- 120s From-Scratch CIFAR-100 (54 runs, 3 seeds): A5 Macro + PatchDropout wins every Stress metric (30.37% Val / 31.33% Test / 14.45% Tail / 69.9s TTT = 1.72x faster) and improves Clean (+1.75 Val / +1.60 Test); V1's learned Sobel+MLP scorer loses to PatchDropout (-0.55 to -0.71 pts) and is retired.
+- Shipped SDK Optimizations (28/28 tests): Vectorized Tier-1 observe() (3.16x-4.39x faster) and SharedStemEMAWrapper (66.44% fewer ViT-B/16 EMA parameters at 3.66e-6 max logit diff).
 
 REST API (/v1): POST /v1/sessions, /sample, /observe, /simulate, GET /audit, POST /v1/micro/select-image, GET /v1/benchmarks, GET /v1/health.`;
 

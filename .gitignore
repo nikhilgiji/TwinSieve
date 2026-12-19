@@ -41,6 +41,7 @@ runs/kaggle_t4_v3/*
 *.synctex.gz
 paper/twinsieve_arxiv_submission.tar.gz
 paper/TwinSieve_v1_Zenodo.pdf
+paper/TwinSieve_v1.1_Zenodo.pdf
 research/results/*/*.tar.gz
 research_paper_template/
 
